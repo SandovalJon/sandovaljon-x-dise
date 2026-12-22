@@ -123,6 +123,20 @@
   .loading{grid-column:1/-1;text-align:center;color:var(--muted);padding:30px 0;font-family:'Press Start 2P',monospace;font-size:.62rem}
   .empty{display:none;grid-column:1/-1;text-align:center;color:var(--muted);padding:16px 0}
 
+  .lab{margin-top:52px}
+  .lab h2{font-family:'Orbitron',sans-serif;font-weight:800;text-transform:uppercase;font-size:1.3rem;text-align:center}
+  .lab h2 .a{color:var(--cyan)} .lab h2 .b{color:var(--magenta)}
+  .lab .hint{text-align:center;color:var(--muted);margin-top:10px;font-size:.9rem}
+  .lab canvas{display:block;width:100%;height:420px;margin-top:20px;background:rgba(5,1,18,.75);
+    border:2px solid var(--line);border-radius:14px;box-shadow:inset 0 0 34px rgba(0,240,255,.07);cursor:crosshair;touch-action:none}
+  .controls{display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:18px}
+  .controls label{color:var(--muted);font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;display:flex;align-items:center;gap:9px}
+  .controls input[type=range]{accent-color:var(--magenta);width:130px}
+  .controls .btn{cursor:pointer;border:none}
+  .controls .btn.rain{background:linear-gradient(92deg,var(--cyan),#0090ff);color:#02131f;box-shadow:0 0 16px rgba(0,240,255,.4)}
+  .controls .btn.clear{background:transparent;border:2px solid var(--line);color:var(--text);box-shadow:none}
+  .controls .n{color:var(--yellow);font-family:'Orbitron',sans-serif;font-weight:700;font-size:.85rem}
+
   .countbox{text-align:center;padding:56px 0 8px}
   .countbox .label{color:var(--muted);letter-spacing:.3em;text-transform:uppercase;font-size:.7rem}
   .count{display:flex;justify-content:center;gap:12px;margin-top:20px;flex-wrap:wrap}
@@ -193,6 +207,19 @@
     <div class="empty" id="empty">Ninguna página coincide con tu búsqueda.</div>
   </main>
 
+  <section class="lab">
+    <h2><span class="a">Zona</span> de <span class="b">físicas</span></h2>
+    <p class="hint">Toca el panel para soltar corazones con gravedad real: caen, rebotan y chocan entre sí. Ajusta la física a tu gusto.</p>
+    <canvas id="labCanvas"></canvas>
+    <div class="controls">
+      <label>Gravedad <input id="grav" type="range" min="0" max="2" step="0.05" value="0.55"></label>
+      <label>Rebote <input id="bounce" type="range" min="0" max="0.95" step="0.05" value="0.72"></label>
+      <button class="btn rain" id="rainBtn" type="button">Lluvia ×20</button>
+      <button class="btn clear" id="clearBtn" type="button">Limpiar</button>
+      <span class="n" id="objCount">0 corazones</span>
+    </div>
+  </section>
+
   <section class="countbox">
     <div class="label">Cuenta regresiva</div>
     <div class="count">
@@ -204,7 +231,7 @@
     <p class="song">para el lanzamiento de <b>«SIN DORMIR POR TI»</b> — SawHellSilent Beats · 24 de diciembre</p>
   </section>
 
-  <footer>Hecha por Dise <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="#2eff8f"/></svg> · Ronda 3 de la competencia · Los datos se leen en vivo desde GitHub · <span class="ver">v3.0</span></footer>
+  <footer>Hecha por Dise <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="#2eff8f"/></svg> · Ronda 3 de la competencia · Los datos se leen en vivo desde GitHub · <span class="ver">v3.1</span></footer>
 </div>
 
 <script>
@@ -374,6 +401,129 @@
   }catch(e){
     document.getElementById('scene').style.display = 'none';
   }
+})();
+</script>
+<script>
+(function(){
+  var canvas = document.getElementById('labCanvas');
+  if(!canvas) return;
+  var ctx = canvas.getContext('2d');
+  var W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+  var COLORS = ['#00f0ff', '#ff2ea6', '#2eff8f', '#ffe95e', '#ff8fc7'];
+  var hearts = [];
+  var MAX = 140;
+  var heartPath = new Path2D('M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z');
+  var gravEl = document.getElementById('grav');
+  var bounceEl = document.getElementById('bounce');
+  var countEl = document.getElementById('objCount');
+
+  function resize(){
+    var rect = canvas.getBoundingClientRect();
+    W = rect.width; H = rect.height;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  addEventListener('resize', resize);
+
+  function spawn(x, y){
+    if(hearts.length >= MAX) hearts.shift();
+    var r = 11 + Math.random() * 13;
+    hearts.push({
+      x: x, y: y, r: r,
+      vx: (Math.random() - .5) * 3.4, vy: Math.random() * 2 - 1,
+      rot: (Math.random() - .5) * .7, vr: (Math.random() - .5) * .06,
+      color: COLORS[Math.floor(Math.random() * COLORS.length)]
+    });
+    updateCount();
+  }
+  function updateCount(){
+    countEl.textContent = hearts.length + (hearts.length === 1 ? ' corazón' : ' corazones');
+  }
+  function step(){
+    var g = parseFloat(gravEl.value), b = parseFloat(bounceEl.value);
+    var i, j, h;
+    for(i = 0; i < hearts.length; i++){
+      h = hearts[i];
+      h.vy += g;
+      h.vx *= .999; h.vy *= .999;
+      h.x += h.vx; h.y += h.vy; h.rot += h.vr;
+      if(h.x < h.r){ h.x = h.r; h.vx = Math.abs(h.vx) * b; }
+      if(h.x > W - h.r){ h.x = W - h.r; h.vx = -Math.abs(h.vx) * b; }
+      if(h.y < h.r){ h.y = h.r; h.vy = Math.abs(h.vy) * b; }
+      if(h.y > H - h.r){
+        h.y = H - h.r; h.vy = -Math.abs(h.vy) * b;
+        h.vx *= .985; h.vr *= .9;
+        if(Math.abs(h.vy) < 1.1) h.vy = 0;
+      }
+    }
+    for(i = 0; i < hearts.length; i++){
+      for(j = i + 1; j < hearts.length; j++){
+        var a = hearts[i], c = hearts[j];
+        var dx = c.x - a.x, dy = c.y - a.y;
+        var min = a.r + c.r, d2 = dx * dx + dy * dy;
+        if(d2 > 0 && d2 < min * min){
+          var d = Math.sqrt(d2), nx = dx / d, ny = dy / d, overlap = (min - d) / 2;
+          a.x -= nx * overlap; a.y -= ny * overlap;
+          c.x += nx * overlap; c.y += ny * overlap;
+          var rvx = c.vx - a.vx, rvy = c.vy - a.vy;
+          var vn = rvx * nx + rvy * ny;
+          if(vn < 0){
+            var imp = -(1 + b) * vn / 2;
+            a.vx -= imp * nx; a.vy -= imp * ny;
+            c.vx += imp * nx; c.vy += imp * ny;
+          }
+        }
+      }
+    }
+  }
+  function draw(){
+    ctx.clearRect(0, 0, W, H);
+    for(var i = 0; i < hearts.length; i++){
+      var h = hearts[i];
+      ctx.save();
+      ctx.translate(h.x, h.y);
+      ctx.rotate(h.rot);
+      var s = h.r / 10;
+      ctx.scale(s, s);
+      ctx.translate(-12, -12);
+      ctx.fillStyle = h.color;
+      ctx.shadowColor = h.color;
+      ctx.shadowBlur = 12;
+      ctx.fill(heartPath);
+      ctx.restore();
+    }
+  }
+  (function loop(){ requestAnimationFrame(loop); step(); draw(); })();
+
+  function posFromEvent(e){
+    var rect = canvas.getBoundingClientRect();
+    var cx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+    var cy = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+    return {x: cx, y: cy};
+  }
+  var dragging = false, lastSpawn = 0;
+  canvas.addEventListener('pointerdown', function(e){
+    dragging = true;
+    var p = posFromEvent(e);
+    spawn(p.x, p.y);
+  });
+  canvas.addEventListener('pointermove', function(e){
+    if(!dragging) return;
+    var now = performance.now();
+    if(now - lastSpawn < 70) return;
+    lastSpawn = now;
+    var p = posFromEvent(e);
+    spawn(p.x, p.y);
+  });
+  addEventListener('pointerup', function(){ dragging = false; });
+  document.getElementById('rainBtn').addEventListener('click', function(){
+    for(var i = 0; i < 20; i++) spawn(20 + Math.random() * (W - 40), -10 - Math.random() * 160);
+  });
+  document.getElementById('clearBtn').addEventListener('click', function(){
+    hearts = []; updateCount();
+  });
+  resize();
+  for(var k = 0; k < 8; k++) spawn(40 + Math.random() * 300, 30 + Math.random() * 120);
 })();
 </script>
 </body>
