@@ -126,7 +126,7 @@
     </div>
     <div class="vsbadge">VS</div>
     <div class="fighter desi">
-      <div class="heart">🩷</div>
+      <div class="heart">💗</div>
       <h3>Desi</h3>
       <p class="desc" id="desiDesc">La versión de la hermanita: rosa, lavanda y su propio estilo.</p>
       <div class="stats">
@@ -175,7 +175,7 @@
   function tail(name){ return name.replace(/^sandovaljon-x-/,''); }
   function title(name){ var t = tail(name); return 'SandovalJon x ' + t.charAt(0).toUpperCase() + t.slice(1); }
   function cls(name){ var t = tail(name); return t === 'dise' ? 'dise' : (t === 'desi' ? 'desi' : 'extra'); }
-  function who(name){ var t = tail(name); return t === 'dise' ? '💚 Por Dise' : (t === 'desi' ? '🩷 Por Desi' : 'Participante'); }
+  function who(name){ var t = tail(name); return t === 'dise' ? '💚 Por Dise' : (t === 'desi' ? '💗 Por Desi' : 'Participante'); }
   function fmtDate(iso){ try{ return new Date(iso).toLocaleDateString('es-MX', {day:'numeric', month:'short', year:'numeric'}); }catch(e){ return ''; } }
   function fmtSize(kb){ if(kb == null) return '—'; return kb >= 1024 ? (kb/1024).toFixed(1) + ' MB' : kb + ' KB'; }
 
@@ -248,7 +248,7 @@
     })
     .catch(function(){ /* se queda el respaldo */ });
 
-  var phrase = 'Competencia de programación · <b>Dise 💚</b> · <i>Desi 🩷</i> · Ronda 2 · Al límite · ';
+  var phrase = 'Competencia de programación · <b>Dise 💚</b> · <i>Desi 💗</i> · Ronda 2 · Al límite · ';
   document.getElementById('marqueeText').innerHTML = phrase + phrase + phrase + phrase;
 
   var target = new Date('2026-12-24T00:00:00-06:00').getTime();
