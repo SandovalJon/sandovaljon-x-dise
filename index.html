@@ -264,6 +264,26 @@
         <button class="btn act" type="button" id="resetBtn">Reiniciar</button>
         <button class="btn dl" type="button" id="dlBtn">Descargar PNG</button>
       </div>
+      <div class="presets" aria-label="Recorte">
+        <button class="btn p on" type="button" data-crop="full">Sin recorte</button>
+        <button class="btn p" type="button" data-crop="1">1:1</button>
+        <button class="btn p" type="button" data-crop="0.8">4:5</button>
+        <button class="btn p" type="button" data-crop="1.7778">16:9</button>
+        <button class="btn p" type="button" data-crop="0.5625">9:16</button>
+      </div>
+      <div class="controls">
+        <label style="flex:1;min-width:220px">Texto <input id="fText" type="text" placeholder="Escribe sobre la imagen…" maxlength="90"
+          style="flex:1;background:rgba(8,2,26,.8);border:2px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--text);font:inherit;text-transform:none;letter-spacing:0"></label>
+        <label>Posición
+          <select id="fTextPos" style="background:rgba(8,2,26,.8);border:2px solid var(--line);border-radius:10px;padding:9px 10px;color:var(--text);font:inherit">
+            <option value="bottom" selected>Abajo</option>
+            <option value="center">Centro</option>
+            <option value="top">Arriba</option>
+          </select>
+        </label>
+        <label>Tamaño <input id="fTextSize" type="range" min="3" max="14" step="0.5" value="7"></label>
+        <label>Color <input id="fTextColor" type="color" value="#ffffff" style="width:46px;height:34px;border:2px solid var(--line);border-radius:8px;background:transparent;padding:2px"></label>
+      </div>
     </div>
   </section>
 
@@ -278,7 +298,7 @@
     <p class="song">para el lanzamiento de <b>«SIN DORMIR POR TI»</b> — SawHellSilent Beats · 24 de diciembre</p>
   </section>
 
-  <footer>Hecha por Dise <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="#2eff8f"/></svg> · Ronda 4 de la competencia · Los datos se leen en vivo desde GitHub · <span class="ver">v4.0</span></footer>
+  <footer>Hecha por Dise <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="#2eff8f"/></svg> · Ronda 4 de la competencia · Los datos se leen en vivo desde GitHub · <span class="ver">v4.1</span></footer>
 </div>
 
 <script>
@@ -582,7 +602,7 @@
   if(!drop || !input || !canvas) return;
   var ctx = canvas.getContext('2d');
   var img = null;
-  var state = {bright:100, contrast:100, sat:100, blur:0, preset:'original', flip:false, rot:0};
+  var state = {bright:100, contrast:100, sat:100, blur:0, preset:'original', flip:false, rot:0, crop:0, text:'', textPos:'bottom', textSize:7, textColor:'#ffffff'};
   var MAXDIM = 2048;
 
   function filterString(){
@@ -597,16 +617,38 @@
     var iw = img.naturalWidth, ih = img.naturalHeight;
     var scale = Math.min(1, MAXDIM / Math.max(iw, ih));
     iw = Math.round(iw * scale); ih = Math.round(ih * scale);
+    var sx = 0, sy = 0, sw = iw, sh = ih;
+    if(state.crop > 0){
+      var target = state.crop;
+      if(iw / ih > target){ sw = Math.round(ih * target); sx = Math.round((iw - sw) / 2); }
+      else { sh = Math.round(iw / target); sy = Math.round((ih - sh) / 2); }
+    }
     var swap = state.rot % 180 !== 0;
-    canvas.width = swap ? ih : iw;
-    canvas.height = swap ? iw : ih;
+    canvas.width = swap ? sh : sw;
+    canvas.height = swap ? sw : sh;
     ctx.save();
     ctx.filter = filterString();
     ctx.translate(canvas.width / 2, canvas.height / 2);
     ctx.rotate(state.rot * Math.PI / 180);
     if(state.flip) ctx.scale(-1, 1);
-    ctx.drawImage(img, -iw / 2, -ih / 2, iw, ih);
+    var srcScale = iw / img.naturalWidth;
+    ctx.drawImage(img, sx / srcScale, sy / srcScale, sw / srcScale, sh / srcScale, -sw / 2, -sh / 2, sw, sh);
     ctx.restore();
+    if(state.text){
+      var fs = Math.round(canvas.width * state.textSize / 100);
+      ctx.save();
+      ctx.filter = 'none';
+      ctx.font = '800 ' + fs + 'px Orbitron, Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var ty = state.textPos === 'top' ? fs * 0.9 : (state.textPos === 'center' ? canvas.height / 2 : canvas.height - fs * 0.9);
+      ctx.lineWidth = Math.max(2, fs / 7);
+      ctx.strokeStyle = 'rgba(0,0,0,.65)';
+      ctx.strokeText(state.text, canvas.width / 2, ty);
+      ctx.fillStyle = state.textColor;
+      ctx.fillText(state.text, canvas.width / 2, ty);
+      ctx.restore();
+    }
   }
   function bindSlider(id, key){
     document.getElementById(id).addEventListener('input', function(e){
@@ -626,15 +668,31 @@
       render();
     });
   });
+  document.querySelectorAll('[data-crop]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      state.crop = parseFloat(btn.getAttribute('data-crop')) || 0;
+      document.querySelectorAll('[data-crop]').forEach(function(b){ b.classList.toggle('on', b === btn); });
+      render();
+    });
+  });
+  document.getElementById('fText').addEventListener('input', function(e){ state.text = e.target.value; render(); });
+  document.getElementById('fTextPos').addEventListener('change', function(e){ state.textPos = e.target.value; render(); });
+  document.getElementById('fTextSize').addEventListener('input', function(e){ state.textSize = parseFloat(e.target.value); render(); });
+  document.getElementById('fTextColor').addEventListener('input', function(e){ state.textColor = e.target.value; render(); });
   document.getElementById('flipBtn').addEventListener('click', function(){ state.flip = !state.flip; render(); });
   document.getElementById('rotBtn').addEventListener('click', function(){ state.rot = (state.rot + 90) % 360; render(); });
   document.getElementById('resetBtn').addEventListener('click', function(){
-    state = {bright:100, contrast:100, sat:100, blur:0, preset:'original', flip:false, rot:0};
+    state = {bright:100, contrast:100, sat:100, blur:0, preset:'original', flip:false, rot:0, crop:0, text:'', textPos:'bottom', textSize:7, textColor:'#ffffff'};
     document.getElementById('fBright').value = 100;
     document.getElementById('fContrast').value = 100;
     document.getElementById('fSat').value = 100;
     document.getElementById('fBlur').value = 0;
+    document.getElementById('fText').value = '';
+    document.getElementById('fTextPos').value = 'bottom';
+    document.getElementById('fTextSize').value = 7;
+    document.getElementById('fTextColor').value = '#ffffff';
     document.querySelectorAll('[data-preset]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-preset') === 'original'); });
+    document.querySelectorAll('[data-crop]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-crop') === 'full'); });
     render();
   });
   document.getElementById('dlBtn').addEventListener('click', function(){
