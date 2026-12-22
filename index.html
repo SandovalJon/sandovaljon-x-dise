@@ -4,9 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SandovalJon x Dise</title>
-<meta name="description" content="SandovalJon x Dise — índice de la competencia de programación.">
+<meta name="description" content="SandovalJon x Dise — índice al límite de la competencia de programación.">
+<meta name="theme-color" content="#0a1a10">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%9A%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>
   :root{
     --emerald:#2ee6a8; --amber:#ff9a3c; --pink:#ff8fc7;
@@ -14,6 +16,7 @@
     --card:rgba(255,255,255,.045); --line:rgba(46,230,168,.18);
   }
   *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
   body{
     background:radial-gradient(1200px 800px at 80% -10%, #12351f 0%, transparent 60%),
                radial-gradient(1000px 700px at 10% 110%, #2a1503 0%, transparent 55%),
@@ -21,31 +24,79 @@
     color:var(--text); font-family:'Inter',system-ui,sans-serif; min-height:100vh; overflow-x:hidden;
   }
   #scene{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55}
-  .wrap{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:0 22px}
-  header{text-align:center;padding:72px 0 10px}
+  .wrap{position:relative;z-index:1;max-width:1060px;margin:0 auto;padding:0 22px}
+  header{text-align:center;padding:64px 0 6px}
   h1{font-family:'Space Grotesk',sans-serif;font-weight:700;line-height:1;letter-spacing:-.01em;font-size:clamp(2.4rem,8vw,5rem)}
   h1 .jon{background:linear-gradient(92deg,#eaf5ee 20%,var(--emerald) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
   h1 .x{color:var(--amber);font-weight:500;padding:0 .1em}
   h1 .dise{background:linear-gradient(92deg,var(--amber) 0%,#ffc46b 55%,var(--emerald) 130%);-webkit-background-clip:text;background-clip:text;color:transparent}
   .sub{color:var(--muted);margin-top:16px;letter-spacing:.26em;text-transform:uppercase;font-size:.74rem}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;padding:44px 0 70px}
-  .card{
-    background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px;display:block;
-    text-decoration:none;color:var(--text);backdrop-filter:blur(6px);
-    transition:transform .25s ease,border-color .25s ease,background .25s ease;
-  }
-  .card:hover{transform:translateY(-4px);background:rgba(255,255,255,.07)}
-  .card.dise:hover{border-color:rgba(46,230,168,.6)}
-  .card.desi:hover{border-color:rgba(255,143,199,.6)}
+  .round{display:inline-block;margin-top:18px;padding:7px 16px;border:1px solid rgba(255,154,60,.55);color:var(--amber);
+    border-radius:999px;font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;animation:pulse 2.2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,154,60,.25)}50%{box-shadow:0 0 0 9px rgba(255,154,60,0)}}
+
+  .marquee{overflow:hidden;white-space:nowrap;border-block:1px solid var(--line);padding:12px 0;margin-top:38px;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+  .marquee div{display:inline-block;animation:scroll 26s linear infinite;font-family:'Space Grotesk',sans-serif;
+    letter-spacing:.28em;text-transform:uppercase;font-size:.8rem;color:var(--muted)}
+  .marquee b{color:var(--emerald);font-weight:500}.marquee i{color:var(--pink);font-style:normal}
+  @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+  .vs{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:stretch;margin-top:40px}
+  .fighter{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;backdrop-filter:blur(6px)}
+  .fighter.desi{border-color:rgba(255,143,199,.25)}
+  .fighter .heart{font-size:1.7rem}
+  .fighter h3{font-family:'Space Grotesk',sans-serif;font-size:1.3rem;margin:8px 0 4px}
+  .fighter .desc{color:var(--muted);font-size:.9rem;line-height:1.55;min-height:2.8em}
+  .stats{display:flex;gap:18px;margin-top:16px;flex-wrap:wrap}
+  .stat b{display:block;font-size:1.05rem;font-family:'Space Grotesk',sans-serif}
+  .stat span{color:var(--muted);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase}
+  .fighter.dise .stat b{color:var(--emerald)} .fighter.desi .stat b{color:var(--pink)}
+  .vsbadge{align-self:center;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.25rem;color:#08130c;
+    background:linear-gradient(135deg,var(--emerald),var(--amber));border-radius:50%;width:64px;height:64px;
+    display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px rgba(46,230,168,.35)}
+  @media(max-width:640px){.vs{grid-template-columns:1fr}.vsbadge{margin:2px auto}}
+
+  .tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:46px 0 6px}
+  .tools input{flex:1;min-width:220px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;
+    padding:12px 20px;color:var(--text);font:inherit;font-size:.95rem;outline:none}
+  .tools input:focus{border-color:rgba(46,230,168,.6)}
+  .tools .count{color:var(--muted);font-size:.85rem;letter-spacing:.08em}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;padding:20px 0 10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px;backdrop-filter:blur(6px);
+    transform-style:preserve-3d;transition:border-color .25s ease,background .25s ease;will-change:transform;
+    opacity:0;transform:translateY(18px)}
+  .card.in{opacity:1;transform:translateY(0);transition:opacity .6s ease,transform .6s ease,border-color .25s ease,background .25s ease}
+  .card:hover{background:rgba(255,255,255,.07)}
+  .card.dise:hover{border-color:rgba(46,230,168,.6)} .card.desi:hover{border-color:rgba(255,143,199,.6)} .card.extra:hover{border-color:rgba(255,154,60,.6)}
   .card .who{font-size:.68rem;letter-spacing:.22em;text-transform:uppercase}
   .card.dise .who{color:var(--emerald)} .card.desi .who{color:var(--pink)} .card.extra .who{color:var(--amber)}
   .card h2{font-family:'Space Grotesk',sans-serif;font-size:1.45rem;margin:10px 0 8px}
   .card p{color:var(--muted);line-height:1.6;font-size:.94rem;min-height:3em}
-  .card .meta{margin-top:16px;display:flex;justify-content:space-between;align-items:center;font-size:.83rem}
-  .card .go{color:var(--emerald);font-weight:600;letter-spacing:.05em}
-  .card.desi .go{color:var(--pink)} .card.extra .go{color:var(--amber)}
-  .card .date{color:var(--muted)}
+  .card .links{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap}
+  .btn{display:inline-block;padding:9px 18px;border-radius:999px;text-decoration:none;font-weight:600;font-size:.85rem;letter-spacing:.04em}
+  .btn.live{background:linear-gradient(92deg,var(--emerald),#25c78d);color:#06130c}
+  .card.desi .btn.live{background:linear-gradient(92deg,var(--pink),#ff6fb3);color:#1c0713}
+  .card.extra .btn.live{background:linear-gradient(92deg,var(--amber),#ff7a3c);color:#1c0e07}
+  .btn.repo{border:1px solid var(--line);color:var(--text)}
+  .card .date{margin-top:14px;color:var(--muted);font-size:.8rem}
   .loading{grid-column:1/-1;text-align:center;color:var(--muted);padding:30px 0}
+  .empty{display:none;grid-column:1/-1;text-align:center;color:var(--muted);padding:16px 0}
+
+  .countbox{text-align:center;padding:56px 0 8px}
+  .countbox .label{color:var(--muted);letter-spacing:.26em;text-transform:uppercase;font-size:.72rem}
+  .count{display:flex;justify-content:center;gap:12px;margin-top:20px;flex-wrap:wrap}
+  .cell{background:var(--card);border:1px solid var(--line);border-radius:16px;min-width:82px;padding:16px 8px}
+  .cell b{display:block;font-family:'Space Grotesk',sans-serif;font-size:1.9rem}
+  .cell span{color:var(--muted);font-size:.68rem;letter-spacing:.18em;text-transform:uppercase}
+  .countbox .song{margin-top:18px;color:var(--muted)}
+  .countbox .song b{color:var(--amber);font-weight:600}
+  footer{text-align:center;color:var(--muted);padding:44px 0 54px;font-size:.85rem}
+  @media (prefers-reduced-motion: reduce){
+    .marquee div,.round{animation:none}
+    .card{opacity:1;transform:none}
+  }
 </style>
 </head>
 <body>
@@ -54,69 +105,156 @@
   <header>
     <h1><span class="jon">SandovalJon</span><span class="x">×</span><span class="dise">Dise</span></h1>
     <div class="sub">Competencia de programación · Índice</div>
+    <div><span class="round">Ronda 2 · Al límite</span></div>
   </header>
+
+  <div class="marquee" aria-hidden="true"><div id="marqueeText"></div></div>
+
+  <section class="vs" id="vs">
+    <div class="fighter dise">
+      <div class="heart">💚</div>
+      <h3>Dise</h3>
+      <p class="desc" id="diseDesc">Corazón de partículas 3D, índice vivo de la competencia y cuenta regresiva.</p>
+      <div class="stats">
+        <div class="stat"><b id="diseDate">—</b><span>Último push</span></div>
+        <div class="stat"><b id="diseSize">—</b><span>Tamaño repo</span></div>
+        <div class="stat"><b id="diseStars">—</b><span>Estrellas</span></div>
+      </div>
+    </div>
+    <div class="vsbadge">VS</div>
+    <div class="fighter desi">
+      <div class="heart">🩷</div>
+      <h3>Desi</h3>
+      <p class="desc" id="desiDesc">La versión de la hermanita: rosa, lavanda y su propio estilo.</p>
+      <div class="stats">
+        <div class="stat"><b id="desiDate">—</b><span>Último push</span></div>
+        <div class="stat"><b id="desiSize">—</b><span>Tamaño repo</span></div>
+        <div class="stat"><b id="desiStars">—</b><span>Estrellas</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="tools">
+    <input id="search" type="search" placeholder="Buscar página de la competencia…" aria-label="Buscar página de la competencia">
+    <span class="count" id="countLabel"></span>
+  </div>
+
   <main class="grid" id="grid">
     <div class="loading">Cargando páginas de la competencia…</div>
+    <div class="empty" id="empty">Ninguna página coincide con tu búsqueda.</div>
   </main>
+
+  <section class="countbox">
+    <div class="label">Cuenta regresiva</div>
+    <div class="count">
+      <div class="cell"><b id="cd">–</b><span>Días</span></div>
+      <div class="cell"><b id="ch">–</b><span>Horas</span></div>
+      <div class="cell"><b id="cm">–</b><span>Min</span></div>
+      <div class="cell"><b id="cs">–</b><span>Seg</span></div>
+    </div>
+    <p class="song">para el lanzamiento de <b>«SIN DORMIR POR TI»</b> — SawHellSilent Beats · 24 de diciembre</p>
+  </section>
+
+  <footer>Hecha por Dise 💚 · Ronda 2 de la competencia · Los datos se leen en vivo desde GitHub</footer>
 </div>
 
 <script>
 (function(){
   var FALLBACK = [
-    {name:'sandovaljon-x-dise', description:'La página de Dise: corazón de partículas 3D en esmeralda y ámbar.', pushed_at:'2026-12-22T18:40:00Z'},
-    {name:'sandovaljon-x-desi', description:'La página de Desi, la versión de la hermanita en rosa y lavanda.', pushed_at:'2026-12-22T18:21:00Z'}
+    {name:'sandovaljon-x-dise', description:'La página de Dise: corazón de partículas 3D en esmeralda y ámbar, índice vivo y versus en tiempo real.', pushed_at:'2026-12-22T19:00:00Z', size:9, stargazers_count:0, html_url:'https://github.com/SandovalJon/sandovaljon-x-dise'},
+    {name:'sandovaljon-x-desi', description:'La página de Desi, la versión de la hermanita en rosa y lavanda.', pushed_at:'2026-12-22T18:21:00Z', size:9, stargazers_count:0, html_url:'https://github.com/SandovalJon/sandovaljon-x-desi'}
   ];
-  function pretty(name){
-    var tail = name.replace(/^sandovaljon-x-/,'');
-    var nice = tail.charAt(0).toUpperCase() + tail.slice(1);
-    return {title:'SandovalJon x ' + nice, tail:tail};
+  var repos = FALLBACK.slice();
+  var grid = document.getElementById('grid');
+  var empty = document.getElementById('empty');
+  var countLabel = document.getElementById('countLabel');
+
+  function tail(name){ return name.replace(/^sandovaljon-x-/,''); }
+  function title(name){ var t = tail(name); return 'SandovalJon x ' + t.charAt(0).toUpperCase() + t.slice(1); }
+  function cls(name){ var t = tail(name); return t === 'dise' ? 'dise' : (t === 'desi' ? 'desi' : 'extra'); }
+  function who(name){ var t = tail(name); return t === 'dise' ? '💚 Por Dise' : (t === 'desi' ? '🩷 Por Desi' : 'Participante'); }
+  function fmtDate(iso){ try{ return new Date(iso).toLocaleDateString('es-MX', {day:'numeric', month:'short', year:'numeric'}); }catch(e){ return ''; } }
+  function fmtSize(kb){ if(kb == null) return '—'; return kb >= 1024 ? (kb/1024).toFixed(1) + ' MB' : kb + ' KB'; }
+
+  function fillFighter(prefix, repo){
+    if(!repo) return;
+    document.getElementById(prefix + 'Desc').textContent = repo.description || document.getElementById(prefix + 'Desc').textContent;
+    document.getElementById(prefix + 'Date').textContent = fmtDate(repo.pushed_at);
+    document.getElementById(prefix + 'Size').textContent = fmtSize(repo.size);
+    document.getElementById(prefix + 'Stars').textContent = repo.stargazers_count != null ? repo.stargazers_count : '—';
   }
-  function whoClass(tail){
-    if(tail === 'dise') return 'dise';
-    if(tail === 'desi') return 'desi';
-    return 'extra';
-  }
-  function whoLabel(tail){
-    if(tail === 'dise') return '💚 Por Dise';
-    if(tail === 'desi') return '🩷 Por Desi';
-    return 'Participante';
-  }
-  function fmtDate(iso){
-    try{
-      var d = new Date(iso);
-      return d.toLocaleDateString('es-MX', {day:'numeric', month:'short', year:'numeric'});
-    }catch(e){ return ''; }
-  }
-  function render(repos){
-    var grid = document.getElementById('grid');
-    grid.innerHTML = '';
-    repos
+
+  var observer = ('IntersectionObserver' in window) ? new IntersectionObserver(function(entries){
+    entries.forEach(function(en){ if(en.isIntersecting){ en.target.classList.add('in'); observer.unobserve(en.target); } });
+  }, {threshold:.12}) : null;
+
+  function render(filter){
+    grid.querySelectorAll('.card').forEach(function(c){ c.remove(); });
+    var list = repos
       .filter(function(r){ return /^sandovaljon-x-/.test(r.name); })
-      .sort(function(a,b){ return new Date(b.pushed_at) - new Date(a.pushed_at); })
-      .forEach(function(r){
-        var p = pretty(r.name), cls = whoClass(p.tail);
-        var a = document.createElement('a');
-        a.className = 'card ' + cls;
-        a.href = 'https://sandovaljon.github.io/' + r.name + '/';
-        a.target = '_blank'; a.rel = 'noopener';
-        a.innerHTML =
-          '<div class="who"></div><h2></h2><p></p>' +
-          '<div class="meta"><span class="go">Visitar →</span><span class="date"></span></div>';
-        a.querySelector('.who').textContent = whoLabel(p.tail);
-        a.querySelector('h2').textContent = p.title;
-        a.querySelector('p').textContent = r.description || 'Página de la competencia de programación.';
-        a.querySelector('.date').textContent = fmtDate(r.pushed_at);
-        grid.appendChild(a);
-      });
-    if(!grid.children.length){
-      grid.innerHTML = '<div class="loading">Aún no hay páginas registradas.</div>';
+      .sort(function(a,b){ return new Date(b.pushed_at) - new Date(a.pushed_at); });
+    if(filter){
+      var q = filter.toLowerCase();
+      list = list.filter(function(r){ return (title(r.name) + ' ' + (r.description || '')).toLowerCase().indexOf(q) !== -1; });
     }
+    list.forEach(function(r){
+      var card = document.createElement('article');
+      card.className = 'card ' + cls(r.name);
+      card.innerHTML =
+        '<div class="who"></div><h2></h2><p></p>' +
+        '<div class="links"><a class="btn live" target="_blank" rel="noopener">Visitar →</a>' +
+        '<a class="btn repo" target="_blank" rel="noopener">Repo</a></div>' +
+        '<div class="date"></div>';
+      card.querySelector('.who').textContent = who(r.name);
+      card.querySelector('h2').textContent = title(r.name);
+      card.querySelector('p').textContent = r.description || 'Página de la competencia de programación.';
+      card.querySelector('.live').href = 'https://sandovaljon.github.io/' + r.name + '/';
+      card.querySelector('.repo').href = r.html_url || ('https://github.com/SandovalJon/' + r.name);
+      card.querySelector('.date').textContent = 'Último push: ' + fmtDate(r.pushed_at) + ' · ' + fmtSize(r.size);
+      grid.insertBefore(card, empty);
+      if(observer) observer.observe(card); else card.classList.add('in');
+      card.addEventListener('pointermove', function(e){
+        var rect = card.getBoundingClientRect();
+        var rx = ((e.clientY - rect.top) / rect.height - .5) * -7;
+        var ry = ((e.clientX - rect.left) / rect.width - .5) * 7;
+        card.style.transform = 'perspective(800px) rotateX(' + rx + 'deg) rotateY(' + ry + 'deg)';
+      });
+      card.addEventListener('pointerleave', function(){ card.style.transform = ''; });
+    });
+    empty.style.display = list.length ? 'none' : 'block';
+    countLabel.textContent = list.length + (list.length === 1 ? ' página en competencia' : ' páginas en competencia');
+    fillFighter('dise', repos.find(function(r){ return r.name === 'sandovaljon-x-dise'; }));
+    fillFighter('desi', repos.find(function(r){ return r.name === 'sandovaljon-x-desi'; }));
   }
-  render(FALLBACK);
+
+  render('');
+  document.getElementById('search').addEventListener('input', function(e){ render(e.target.value.trim()); });
+
   fetch('https://api.github.com/users/SandovalJon/repos?per_page=100&sort=pushed')
     .then(function(r){ return r.json(); })
-    .then(function(list){ if(Array.isArray(list) && list.length) render(list); })
+    .then(function(list){
+      if(Array.isArray(list) && list.length){
+        repos = list;
+        render(document.getElementById('search').value.trim());
+      }
+    })
     .catch(function(){ /* se queda el respaldo */ });
+
+  var phrase = 'Competencia de programación · <b>Dise 💚</b> · <i>Desi 🩷</i> · Ronda 2 · Al límite · ';
+  document.getElementById('marqueeText').innerHTML = phrase + phrase + phrase + phrase;
+
+  var target = new Date('2026-12-24T00:00:00-06:00').getTime();
+  function pad(n){ return String(n).padStart(2, '0'); }
+  function tick(){
+    var diff = Math.max(0, target - Date.now());
+    var d = Math.floor(diff / 86400000), h = Math.floor(diff / 3600000) % 24,
+        m = Math.floor(diff / 60000) % 60, s = Math.floor(diff / 1000) % 60;
+    document.getElementById('cd').textContent = d;
+    document.getElementById('ch').textContent = pad(h);
+    document.getElementById('cm').textContent = pad(m);
+    document.getElementById('cs').textContent = pad(s);
+  }
+  tick(); setInterval(tick, 1000);
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -137,10 +275,11 @@
       return [x*r*.42, y*r*.42, (Math.random()-.5)*5*(1-r*.4)];
     }
     var N = 2200, pos = new Float32Array(N*3), col = new Float32Array(N*3);
+    var base = new Float32Array(N*3);
     var cA = new THREE.Color(0x2ee6a8), cB = new THREE.Color(0xff9a3c), tmp = new THREE.Color();
     for(var i=0;i<N;i++){
       var p = heartPoint();
-      pos[i*3]=p[0]; pos[i*3+1]=p[1]; pos[i*3+2]=p[2];
+      pos[i*3]=base[i*3]=p[0]; pos[i*3+1]=base[i*3+1]=p[1]; pos[i*3+2]=base[i*3+2]=p[2];
       tmp.copy(cA).lerp(cB, Math.random());
       col[i*3]=tmp.r; col[i*3+1]=tmp.g; col[i*3+2]=tmp.b;
     }
@@ -150,6 +289,8 @@
     var heart = new THREE.Points(geo, new THREE.PointsMaterial({size:.16, vertexColors:true, transparent:true, opacity:.8, blending:THREE.AdditiveBlending, depthWrite:false}));
     heart.position.y = 2.5;
     scene.add(heart);
+    var burst = 0;
+    addEventListener('pointerdown', function(){ burst = 1; });
     var mx=0, my=0;
     addEventListener('pointermove', function(e){ mx = e.clientX/innerWidth - .5; my = e.clientY/innerHeight - .5; });
     function resize(){ renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); }
@@ -159,6 +300,15 @@
       requestAnimationFrame(animate);
       var t = clock.getElapsedTime();
       var beat = 1 + .07*Math.pow(Math.max(0, Math.sin(t*2.4)), 3) + .03*Math.sin(t*4.8);
+      burst = Math.max(0, burst - .012);
+      var arr = geo.attributes.position.array;
+      var spread = 1 + burst*1.6;
+      for(var i=0;i<N;i++){
+        arr[i*3]   = base[i*3]   * spread + Math.sin(t*1.3 + i)*.02;
+        arr[i*3+1] = base[i*3+1] * spread + Math.cos(t*1.1 + i*.7)*.02;
+        arr[i*3+2] = base[i*3+2] * spread;
+      }
+      geo.attributes.position.needsUpdate = true;
       heart.scale.set(beat, beat, beat);
       heart.rotation.y = t*.12 + mx*.6;
       heart.rotation.x = my*.35 + Math.sin(t*.3)*.05;
