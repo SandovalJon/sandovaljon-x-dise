@@ -80,6 +80,9 @@
   .card.desi .btn.live{background:linear-gradient(92deg,var(--pink),#ff6fb3);color:#1c0713}
   .card.extra .btn.live{background:linear-gradient(92deg,var(--amber),#ff7a3c);color:#1c0e07}
   .btn.repo{border:1px solid var(--line);color:var(--text)}
+  .btn.here{background:linear-gradient(92deg,var(--emerald),#25c78d);color:#06130c;cursor:default;
+    display:inline-flex;align-items:center;gap:8px;box-shadow:0 0 0 0 rgba(46,230,168,.45);animation:pulse 2.2s ease-in-out infinite}
+  .btn.here::before{content:'';width:8px;height:8px;border-radius:50%;background:#06130c;opacity:.75}
   .card .date{margin-top:14px;color:var(--muted);font-size:.8rem}
   .loading{grid-column:1/-1;text-align:center;color:var(--muted);padding:30px 0}
   .empty{display:none;grid-column:1/-1;text-align:center;color:var(--muted);padding:16px 0}
@@ -200,15 +203,20 @@
     list.forEach(function(r){
       var card = document.createElement('article');
       card.className = 'card ' + cls(r.name);
+      var isHere = r.name === 'sandovaljon-x-dise';
       card.innerHTML =
         '<div class="who"></div><h2></h2><p></p>' +
-        '<div class="links"><a class="btn live" target="_blank" rel="noopener">Visitar →</a>' +
+        '<div class="links">' +
+        (isHere
+          ? '<span class="btn here">Estás aquí</span>'
+          : '<a class="btn live" target="_blank" rel="noopener">Visitar →</a>') +
         '<a class="btn repo" target="_blank" rel="noopener">Repo</a></div>' +
         '<div class="date"></div>';
       card.querySelector('.who').textContent = who(r.name);
       card.querySelector('h2').textContent = title(r.name);
       card.querySelector('p').textContent = r.description || 'Página de la competencia de programación.';
-      card.querySelector('.live').href = 'https://sandovaljon.github.io/' + r.name + '/';
+      var liveBtn = card.querySelector('.live');
+      if(liveBtn) liveBtn.href = 'https://sandovaljon.github.io/' + r.name + '/';
       card.querySelector('.repo').href = r.html_url || ('https://github.com/SandovalJon/' + r.name);
       card.querySelector('.date').textContent = 'Último push: ' + fmtDate(r.pushed_at) + ' · ' + fmtSize(r.size);
       grid.insertBefore(card, empty);
