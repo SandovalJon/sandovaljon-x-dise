@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Valle Esmeralda — El juego 2D de Dise y Desi</title>
+<meta name="description" content="Plataformas 2D creado juntas por Dise y Desi: 3 niveles, doble salto, plataformas móviles, gema por nivel y un guardián al final.">
+<style>
+  :root{ --emer:#10b981; --emer2:#34d399; --amber:#f5b942; --txt:#e9f5ef; --mut:#8fb3a4; }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;background:#070a14;font-family:Georgia,'Times New Roman',serif;color:var(--txt)}
+  body{display:flex;flex-direction:column;align-items:center;min-height:100dvh;padding:.6rem}
+  .marco{position:relative;width:min(100%,1060px)}
+  canvas{display:block;width:100%;height:auto;border-radius:14px;border:1px solid rgba(52,211,153,.4);background:#79b5e0;touch-action:none}
+  .hud{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:space-between;margin:.55rem 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92rem}
+  .hud .caja{background:rgba(10,16,26,.75);border:1px solid rgba(52,211,153,.35);border-radius:10px;padding:.4rem .8rem}
+  .hud b{color:var(--emer2)}
+  #h-vidas{color:#fb7185;letter-spacing:.12em}
+  .pantalla{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(10,14,30,.35),rgba(5,7,16,.85));border-radius:14px;padding:1rem;z-index:5}
+  .tarjeta{max-width:540px;width:100%;text-align:center;background:rgba(10,16,26,.85);border:1px solid rgba(52,211,153,.4);border-radius:18px;padding:1.8rem 1.6rem}
+  .tarjeta h1{font-size:clamp(1.8rem,5.5vw,2.9rem);line-height:1.1}
+  .tarjeta h1 .n{color:var(--emer2)}
+  .tarjeta p{color:var(--mut);font-style:italic;margin-top:.7rem;line-height:1.55}
+  .tarjeta .creditos{margin-top:.9rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;color:var(--amber)}
+  .tarjeta button{margin-top:1.3rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.02rem;font-weight:700;padding:.8rem 2rem;border-radius:999px;border:none;background:linear-gradient(120deg,var(--emer),var(--emer2));color:#06281c;cursor:pointer;min-height:50px}
+  .controles{margin-top:1rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;color:var(--mut);line-height:1.9;text-align:left;display:inline-block}
+  .oculto{display:none !important}
+  .touch{position:absolute;bottom:12px;left:0;right:0;display:none;justify-content:space-between;padding:0 12px;z-index:4;pointer-events:none}
+  .touch .grupo{display:flex;gap:10px}
+  .touch button{pointer-events:auto;width:58px;height:58px;border-radius:50%;border:1px solid rgba(52,211,153,.5);background:rgba(7,10,20,.5);color:var(--txt);font-size:1.3rem;font-family:ui-monospace,monospace}
+  @media (pointer:coarse){ .touch{display:flex} }
+  .ver{margin-top:.4rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.75rem;color:rgba(233,245,239,.5);text-align:center}
+  .volver{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;color:var(--emer2);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="marco">
+  <canvas id="cv" width="960" height="540"></canvas>
+
+  <div class="hud" style="position:absolute;top:10px;left:10px;right:10px;margin:0">
+    <div class="caja"><span id="h-vidas">♥♥♥</span></div>
+    <div class="caja">🪙 <b id="h-monedas">0</b> · 💎 <b id="h-gemas">0/3</b></div>
+    <div class="caja">⏱ <b id="h-tiempo">0:00</b></div>
+    <div class="caja" id="h-nivel">Nivel 1</div>
+  </div>
+
+  <div class="touch">
+    <div class="grupo">
+      <button id="t-izq">◀</button>
+      <button id="t-der">▶</button>
+    </div>
+    <div class="grupo">
+      <button id="t-salto">⬆</button>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-inicio">
+    <div class="tarjeta">
+      <h1>Valle <span class="n">Esmeralda</span></h1>
+      <p>Recorre los 3 valles —día, atardecer y noche—, junta monedas, encuentra la gema de cada nivel y llega a la bandera. Salta sobre los enemigos… y cuidado con el Guardián del último valle.</p>
+      <div class="controles">
+        ⌨️ A/D o ◀ ▶ para moverte · Espacio/W/⬆ saltar (¡dos veces para doble salto!)<br>
+        📱 En cel: botones en pantalla
+      </div>
+      <div class="creditos">Un juego creado juntas por Dise 💚 y Desi 🩷</div>
+      <br>
+      <button id="b-jugar">▶ Jugar</button>
+    </div>
+  </div>
+
+  <div class="pantalla oculto" id="p-fin">
+    <div class="tarjeta">
+      <h1 id="f-titulo">¡Victoria!</h1>
+      <p id="f-texto"></p>
+      <div class="creditos">Valle Esmeralda · Dise 💚 × Desi 🩷</div>
+      <br>
+      <button id="b-otra">↻ Jugar otra vez</button>
+    </div>
+  </div>
+</div>
+<div class="hud" style="width:min(100%,1060px)">
+  <a class="volver" href="index.html">← Volver a la casa</a>
+  <span style="color:var(--mut);font-size:.82rem">Consejo: el doble salto también salva de los pozos.</span>
+</div>
+<div class="ver">SandovalJon × Dise y Desi · Valle Esmeralda v1.0</div>
+
+<script>
+"use strict";
+/* ================= MOTOR BASE ================= */
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const W = 960, H = 540, TILE = 32;
+let AC = null;
+function tono(f0, f1, dur, tipo, vol, cuando){
+  try{
+    if(!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime + (cuando || 0), o = AC.createOscillator(), g = AC.createGain();
+    o.type = tipo || 'sine';
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+    g.gain.setValueAtTime(vol || 0.14, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(AC.destination);
+    o.start(t); o.stop(t + dur);
+  }catch(e){ }
+}
+const sfx = {
+  salto(){ tono(280, 560, 0.14, 'square', 0.07); },
+  doble(){ tono(420, 840, 0.14, 'square', 0.07); },
+  moneda(){ tono(990, 990, 0.07, 'sine', 0.12); tono(1320, 1320, 0.16, 'sine', 0.12, 0.07); },
+  gema(){ [660, 880, 1100, 1320].forEach((f, i) => tono(f, f, 0.14, 'triangle', 0.12, i * 0.08)); },
+  golpe(){ tono(200, 60, 0.25, 'sawtooth', 0.14); },
+  pisa(){ tono(300, 90, 0.16, 'square', 0.1); },
+  bandera(){ [523, 659, 784, 1046].forEach((f, i) => tono(f, f, 0.16, 'triangle', 0.13, i * 0.09)); },
+  pierde(){ [440, 349, 262, 196].forEach((f, i) => tono(f, f, 0.22, 'triangle', 0.13, i * 0.13)); }
+};
+
+/* ================= NIVELES =================
+   # sólido · ^ pinchos · o moneda · G gema · E caminante · F volador
+   C checkpoint · P inicio · X bandera · H corazón · M plataforma móvil */
+const TEMAS = [
+  { cielo: ['#6db9f2', '#dff4ff'], lejos: '#8fc7e8', cerca: '#4d9e63', tierra: '#7a5a38', tierraTop: '#3fae5f', nombre: 'Nivel 1 · Valle del Día' },
+  { cielo: ['#3b2d5e', '#f59e5c'], lejos: '#7a4a6e', cerca: '#3d6b46', tierra: '#5e4230', tierraTop: '#2e7d4f', nombre: 'Nivel 2 · Valle del Atardecer' },
+  { cielo: ['#070b24', '#1c2a52'], lejos: '#232c52', cerca: '#16283e', tierra: '#3a3049', tierraTop: '#24506b', nombre: 'Nivel 3 · Valle de la Noche' }
+];
+const NIVELES = [
+[
+"................................................................",
+"................................................................",
+"................................................................",
+"................................................................",
+"......................G...o.o.o.................................",
+".........................#####......o.o.........................",
+"..........o.o................................#####..............",
+".........#####...........C......................................",
+".....................................o.o.o..........E..........",
+"....P...............................#######........#####.....X..",
+"##########..........##########################..........########",
+"##########....^^....##########################....^^....########",
+"##########..........##########################..........########"
+],
+[
+"................................................................",
+"................................................................",
+"................................................................",
+"......................................G.........................",
+"....................................#####......o.o.o............",
+"..........o.o.o....................E...........#######....X.....",
+".........#######.....M..................................####....",
+"..............................o.o.o.............................",
+"....P.........E..............#######......F..........C.........",
+"#########..........#####.....................###################",
+"#########..^^^^....#####....M.....^^^^......###################",
+"#########..........#####..........^^^^......###################",
+"#########..........#####....................###################"
+],
+[
+"................................................................",
+"................................................................",
+"................................................................",
+".............................................G..................",
+"..........................o.o...............###....o.o.o........",
+"...........o.o.o.........#####....F................#####...X....",
+"..........#######...M..................E..................####..",
+"....................................######......................",
+"....P..........E..........C....................F.........E......",
+"#########...........#################...........################",
+"#########..^^^^^...#################..^^^^^....################",
+"#########..........#################...........################",
+"#########..........#################...........################"
+]
+];
+
+/* ================= ESTADO ================= */
+let nivel = 0, monedasTotal = 0, gemasTotal = 0, vidas = 3, tiempo = 0;
+let jugando = false, ganado = false;
+let mapa = [], mundoW = 0, mundoH = 0;
+let monedas = [], gemas = [], enemigos = [], plataformas = [], particulas = [];
+let checkpoint = { x: 64, y: 64 };
+const jugador = { x: 64, y: 64, w: 22, h: 30, vx: 0, vy: 0, dir: 1, saltos: 0, coyote: 0, buffer: 0, invuln: 0, enSuelo: false, plat: null, animT: 0 };
+
+function solidoEn(tx, ty){
+  if(tx < 0 || tx >= mundoW) return true;
+  if(ty < 0 || ty >= mundoH) return false;
+  return mapa[ty][tx] === '#';
+}
+function cargarNivel(n){
+  nivel = n;
+  const filas = NIVELES[n].slice();
+  const ancho = Math.max(...filas.map(f => f.length));
+  while(filas.length < 17) filas.unshift('.'.repeat(ancho));
+  mapa = filas.map(f => (f + '.'.repeat(ancho)).split(''));
+  mundoW = ancho; mundoH = mapa.length;
+  monedas = []; gemas = []; enemigos = []; plataformas = []; particulas = [];
+  for(let y = 0; y < mundoH; y++) for(let x = 0; x < mundoW; x++){
+    const c = mapa[y][x], px = x * TILE, py = y * TILE;
+    if(c === 'P'){ jugador.x = px + 5; jugador.y = py; checkpoint = { x: px + 5, y: py }; mapa[y][x] = '.'; }
+    else if(c === 'o'){ monedas.push({ x: px + 16, y: py + 16, tomada: false, fase: Math.random() * 6 }); mapa[y][x] = '.'; }
+    else if(c === 'G'){ gemas.push({ x: px + 16, y: py + 16, tomada: false }); mapa[y][x] = '.'; }
+    else if(c === 'E'){ enemigos.push(crearCaminante(px, py)); mapa[y][x] = '.'; }
+    else if(c === 'F'){ enemigos.push(crearVolador(px, py)); mapa[y][x] = '.'; }
+    else if(c === 'H'){ monedas.push({ x: px + 16, y: py + 16, tomada: false, corazon: true }); mapa[y][x] = '.'; }
+    else if(c === 'M'){ plataformas.push({ x: px - 16, y: py + 8, w: 72, h: 12, x0: px - 80, x1: px + 80, dir: 1, vel: 55, dx: 0 }); mapa[y][x] = '.'; }
+  }
+  jugador.vx = 0; jugador.vy = 0; jugador.invuln = 0;
+  document.getElementById('h-nivel').textContent = TEMAS[n].nombre;
+  actualizaHUD();
+}
+function crearCaminante(px, py){
+  return { tipo: 'camina', x: px + 3, y: py + 6, w: 26, h: 26, vx: 42, dir: 1, muerto: false, animT: Math.random() * 6 };
+}
+function crearVolador(px, py){
+  return { tipo: 'vuela', x: px + 4, y: py + 4, w: 24, h: 20, baseY: py + 4, muerto: false, animT: Math.random() * 6 };
+}
+function actualizaHUD(){
+  document.getElementById('h-vidas').textContent = '♥'.repeat(Math.max(0, vidas)) + '♡'.repeat(Math.max(0, 3 - vidas));
+  document.getElementById('h-monedas').textContent = monedasTotal;
+  document.getElementById('h-gemas').textContent = gemasTotal + '/3';
+  const m = Math.floor(tiempo / 60), s = Math.floor(tiempo % 60);
+  document.getElementById('h-tiempo').textContent = m + ':' + (s < 10 ? '0' : '') + s;
+}
+function explosion(x, y, color, n){
+  for(let i = 0; i < (n || 14); i++) particulas.push({ x, y, vx: (Math.random() - 0.5) * 220, vy: -Math.random() * 220 - 30, vida: 0.55, color });
+}
+function respawn(){
+  jugador.x = checkpoint.x; jugador.y = checkpoint.y;
+  jugador.vx = 0; jugador.vy = 0; jugador.invuln = 1.6;
+}
+function danar(desdeX){
+  if(jugador.invuln > 0) return;
+  vidas--; sfx.golpe();
+  explosion(jugador.x + 11, jugador.y + 15, '#fb7185', 18);
+  jugador.vy = -320;
+  jugador.vx = (jugador.x + 11 < desdeX ? -1 : 1) * 200;
+  jugador.invuln = 1.4;
+  actualizaHUD();
+  if(vidas <= 0) fin(false, 'Te quedaste sin corazones con ' + monedasTotal + ' monedas y ' + gemasTotal + ' gemas. ¡La próxima sale!');
+}
+function fin(gano, texto){
+  jugando = false; ganado = gano;
+  document.getElementById('f-titulo').textContent = gano ? '¡Victoria! 🏆' : 'Fin del juego';
+  document.getElementById('f-texto').textContent = texto;
+  document.getElementById('p-fin').classList.remove('oculto');
+  if(gano) sfx.bandera(); else sfx.pierde();
+}
+
+/* ================= ENTRADA ================= */
+const teclas = {};
+let saltoPendiente = false;
+addEventListener('keydown', e => {
+  if(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if(!teclas[e.code] && (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp')) saltoPendiente = true;
+  teclas[e.code] = true;
+});
+addEventListener('keyup', e => { teclas[e.code] = false; });
+function enlazaTouch(id, codigo){
+  const el = document.getElementById(id);
+  const on = e => { e.preventDefault(); if(codigo === 'Space') saltoPendiente = true; teclas[codigo] = true; };
+  const off = e => { e.preventDefault(); teclas[codigo] = false; };
+  el.addEventListener('touchstart', on, { passive: false });
+  el.addEventListener('touchend', off, { passive: false });
+  el.addEventListener('touchcancel', off, { passive: false });
+  el.addEventListener('mousedown', on);
+  el.addEventListener('mouseup', off);
+}
+enlazaTouch('t-izq', 'KeyA'); enlazaTouch('t-der', 'KeyD'); enlazaTouch('t-salto', 'Space');
+
+/* ================= FÍSICA DEL JUGADOR ================= */
+function colisiona(x, y, w, h){
+  const x0 = Math.floor(x / TILE), x1 = Math.floor((x + w - 0.01) / TILE);
+  const y0 = Math.floor(y / TILE), y1 = Math.floor((y + h - 0.01) / TILE);
+  for(let ty = y0; ty <= y1; ty++) for(let tx = x0; tx <= x1; tx++) if(solidoEn(tx, ty)) return true;
+  return false;
+}
+function actualizaJugador(dt){
+  const izq = teclas.KeyA || teclas.ArrowLeft, der = teclas.KeyD || teclas.ArrowRight;
+  const ACC = jugador.enSuelo ? 2400 : 1600, MAXV = 235;
+  if(izq){ jugador.vx -= ACC * dt; jugador.dir = -1; }
+  if(der){ jugador.vx += ACC * dt; jugador.dir = 1; }
+  if(!izq && !der){
+    const f = jugador.enSuelo ? 2000 : 300;
+    if(Math.abs(jugador.vx) <= f * dt) jugador.vx = 0; else jugador.vx -= Math.sign(jugador.vx) * f * dt;
+  }
+  jugador.vx = Math.max(-MAXV, Math.min(MAXV, jugador.vx));
+
+  if(jugador.enSuelo) jugador.coyote = 0.1; else jugador.coyote -= dt;
+  if(saltoPendiente){ jugador.buffer = 0.12; saltoPendiente = false; } else jugador.buffer -= dt;
+  if(jugador.buffer > 0 && (jugador.coyote > 0 || jugador.saltos < 2)){
+    const doble = !(jugador.coyote > 0) && jugador.saltos >= 1;
+    jugador.vy = doble ? -480 : -535;
+    jugador.saltos++;
+    jugador.buffer = 0; jugador.coyote = 0;
+    if(doble){ sfx.doble(); explosion(jugador.x + 11, jugador.y + 32, '#a7f3d0', 8); } else sfx.salto();
+  }
+  if(!(teclas.Space || teclas.KeyW || teclas.ArrowUp) && jugador.vy < -180) jugador.vy = -180;
+
+  jugador.vy = Math.min(jugador.vy + 1500 * dt, 640);
+  // Eje X
+  jugador.x += jugador.vx * dt;
+  if(colisiona(jugador.x, jugador.y, jugador.w, jugador.h)){
+    if(jugador.vx > 0) jugador.x = Math.floor((jugador.x + jugador.w) / TILE) * TILE - jugador.w - 0.01;
+    else if(jugador.vx < 0) jugador.x = Math.floor(jugador.x / TILE + 1) * TILE + 0.01;
+    jugador.vx = 0;
+  }
+  // Eje Y
+  const estabaEnSuelo = jugador.enSuelo;
+  jugador.enSuelo = false; jugador.plat = null;
+  jugador.y += jugador.vy * dt;
+  if(colisiona(jugador.x, jugador.y, jugador.w, jugador.h)){
+    if(jugador.vy > 0){
+      jugador.y = Math.floor((jugador.y + jugador.h) / TILE) * TILE - jugador.h - 0.01;
+      jugador.enSuelo = true; jugador.saltos = 0;
+    } else if(jugador.vy < 0){
+      jugador.y = Math.floor(jugador.y / TILE + 1) * TILE + 0.01;
+    }
+    jugador.vy = 0;
+  }
+  // Plataformas móviles
+  for(const p of plataformas){
+    const antes = jugador.y + jugador.h - jugador.vy * dt;
+    if(jugador.vy >= 0 && jugador.x + jugador.w > p.x && jugador.x < p.x + p.w &&
+       antes <= p.y + 6 && jugador.y + jugador.h >= p.y && jugador.y + jugador.h <= p.y + 20){
+      jugador.y = p.y - jugador.h; jugador.vy = 0; jugador.enSuelo = true; jugador.saltos = 0; jugador.plat = p;
+    }
+  }
+  if(jugador.plat) jugador.x += jugador.plat.dx;
+  if(jugador.enSuelo && !estabaEnSuelo) explosion(jugador.x + 11, jugador.y + 31, '#d6c9a8', 5);
+  if(jugador.enSuelo && Math.abs(jugador.vx) > 30) jugador.animT += dt * Math.abs(jugador.vx) * 0.06;
+  if(jugador.invuln > 0) jugador.invuln -= dt;
+
+  // Pinchos y caídas
+  const cx = Math.floor((jugador.x + 11) / TILE), cyA = Math.floor((jugador.y + jugador.h - 4) / TILE);
+  if(cyA >= 0 && cyA < mundoH && mapa[cyA][cx] === '^') danar(jugador.x + 11);
+  if(jugador.y > mundoH * TILE + 60){
+    vidas--; actualizaHUD();
+    if(vidas <= 0){ fin(false, 'Las caídas te ganaron con ' + monedasTotal + ' monedas. ¡Inténtalo otra vez!'); return; }
+    sfx.golpe(); respawn();
+  }
+  // Checkpoint y bandera
+  for(let ty = 0; ty < mundoH; ty++) for(let tx = 0; tx < mundoW; tx++){
+    const c = mapa[ty][tx];
+    if(c === 'C'){
+      const bx = tx * TILE + 16, by = ty * TILE;
+      if(Math.abs(jugador.x + 11 - bx) < 20 && Math.abs(jugador.y - by) < 44 && (checkpoint.x !== tx * TILE + 5)){
+        checkpoint = { x: tx * TILE + 5, y: ty * TILE };
+        sfx.bandera(); explosion(bx, by + 10, '#34d399', 12);
+      }
+    }
+    if(c === 'X'){
+      const bx = tx * TILE, by = ty * TILE;
+      if(jugador.x + jugador.w > bx && jugador.x < bx + TILE && jugador.y + jugador.h > by && jugador.y < by + TILE * 2){
+        sfx.bandera();
+        if(nivel < 2){ cargarNivel(nivel + 1); }
+        else fin(true, 'Completaste los 3 valles en ' + document.getElementById('h-tiempo').textContent + ' con ' + monedasTotal + ' monedas y ' + gemasTotal + ' de 3 gemas. ¡Valle Esmeralda conquistado!');
+        return;
+      }
+    }
+  }
+  // Monedas y gemas
+  for(const m of monedas){
+    if(m.tomada) continue;
+    const d = Math.hypot(jugador.x + 11 - m.x, jugador.y + 15 - m.y);
+    if(d < 24){
+      m.tomada = true;
+      if(m.corazon){ vidas = Math.min(3, vidas + 1); sfx.gema(); explosion(m.x, m.y, '#fb7185', 12); }
+      else { monedasTotal++; sfx.moneda(); explosion(m.x, m.y, '#f5b942', 8); }
+      actualizaHUD();
+    }
+  }
+  for(const g of gemas){
+    if(g.tomada) continue;
+    if(Math.hypot(jugador.x + 11 - g.x, jugador.y + 15 - g.y) < 26){
+      g.tomada = true; gemasTotal++; sfx.gema();
+      explosion(g.x, g.y, '#22d3ee', 20);
+      actualizaHUD();
+    }
+  }
+}
+
+/* ================= ENEMIGOS BASE (los de Desi entran en v1.1) ================= */
+function actualizaEnemigos(dt){
+  for(const e of enemigos){
+    if(e.muerto) continue;
+    e.animT += dt * 6;
+    if(e.tipo === 'camina'){
+      const pieX = e.dir > 0 ? e.x + e.w + 2 : e.x - 2;
+      const tx = Math.floor(pieX / TILE), ty = Math.floor((e.y + e.h + 4) / TILE);
+      const paredX = Math.floor((e.dir > 0 ? e.x + e.w + 2 : e.x - 2) / TILE), paredY = Math.floor((e.y + 12) / TILE);
+      if(!solidoEn(tx, ty) || solidoEn(paredX, paredY)) e.dir *= -1;
+      e.x += e.dir * e.vx * dt;
+    } else {
+      e.y = e.baseY + Math.sin(e.animT * 0.9) * 14;
+      e.x += Math.sin(e.animT * 0.45) * 22 * dt;
+    }
+    // Contacto con el jugador
+    if(jugador.invuln <= 0 || jugador.vy > 60){
+      const toca = jugador.x < e.x + e.w && jugador.x + jugador.w > e.x && jugador.y < e.y + e.h && jugador.y + jugador.h > e.y;
+      if(toca){
+        const cayendo = jugador.vy > 60 && (jugador.y + jugador.h) - e.y < 16;
+        if(cayendo){
+          e.muerto = true; jugador.vy = -380; jugador.saltos = 1;
+          sfx.pisa(); explosion(e.x + e.w / 2, e.y + 6, '#f59e0b', 14);
+        } else if(jugador.invuln <= 0){
+          danar(e.x + e.w / 2);
+        }
+      }
+    }
+  }
+}
+function actualizaPlataformas(dt){
+  for(const p of plataformas){
+    const viejo = p.x;
+    p.x += p.dir * p.vel * dt;
+    if(p.x < p.x0){ p.x = p.x0; p.dir = 1; }
+    if(p.x > p.x1){ p.x = p.x1; p.dir = -1; }
+    p.dx = p.x - viejo;
+  }
+}
+
+/* ================= DIBUJO ================= */
+function dibujaFondo(camX){
+  const t = TEMAS[nivel];
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, t.cielo[0]); grad.addColorStop(1, t.cielo[1]);
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+  if(nivel === 2){
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    for(let i = 0; i < 70; i++){
+      const sx = (i * 137.5) % W, sy = (i * 89.3) % 300;
+      ctx.fillRect(sx, sy, 2, 2);
+    }
+    ctx.fillStyle = '#f5f0dc';
+    ctx.beginPath(); ctx.arc(800, 78, 30, 0, 7); ctx.fill();
+  } else {
+    ctx.fillStyle = nivel === 1 ? 'rgba(255,190,90,.9)' : 'rgba(255,244,200,.95)';
+    ctx.beginPath(); ctx.arc(nivel === 1 ? 770 : 120, 84, 34, 0, 7); ctx.fill();
+  }
+  // Colinas lejanas y cercanas (parallax)
+  for(const capa of [{ f: 0.25, col: t.lejos, base: 400, amp: 46 }, { f: 0.5, col: t.cerca, base: 452, amp: 30 }]){
+    ctx.fillStyle = capa.col;
+    ctx.beginPath(); ctx.moveTo(0, H);
+    for(let x = 0; x <= W; x += 16){
+      const wx = x + camX * capa.f;
+      ctx.lineTo(x, capa.base + Math.sin(wx * 0.008) * capa.amp + Math.sin(wx * 0.021) * 12);
+    }
+    ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  }
+}
+function dibujaMundo(camX, camY){
+  const t = TEMAS[nivel];
+  const x0 = Math.max(0, Math.floor(camX / TILE)), x1 = Math.min(mundoW - 1, Math.ceil((camX + W) / TILE));
+  const y0 = Math.max(0, Math.floor(camY / TILE)), y1 = Math.min(mundoH - 1, Math.ceil((camY + H) / TILE));
+  for(let ty = y0; ty <= y1; ty++) for(let tx = x0; tx <= x1; tx++){
+    const c = mapa[ty][tx], px = tx * TILE, py = ty * TILE;
+    if(c === '#'){
+      ctx.fillStyle = t.tierra; ctx.fillRect(px, py, TILE, TILE);
+      ctx.fillStyle = t.tierraTop; ctx.fillRect(px, py, TILE, 9);
+      ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(px, py + TILE - 5, TILE, 5);
+    } else if(c === '^'){
+      ctx.fillStyle = '#c7cedb';
+      for(let i = 0; i < 3; i++){
+        ctx.beginPath();
+        ctx.moveTo(px + i * 11, py + TILE);
+        ctx.lineTo(px + i * 11 + 5.5, py + 8);
+        ctx.lineTo(px + i * 11 + 11, py + TILE);
+        ctx.fill();
+      }
+    } else if(c === 'C' || c === 'X'){
+      const esMeta = c === 'X';
+      const activo = !esMeta && checkpoint.x === tx * TILE + 5;
+      ctx.strokeStyle = '#5b4632'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(px + 16, py + TILE); ctx.lineTo(px + 16, py - 14); ctx.stroke();
+      ctx.fillStyle = esMeta ? '#f5b942' : (activo ? '#34d399' : '#9aa3b2');
+      ctx.beginPath();
+      ctx.moveTo(px + 16, py - 14); ctx.lineTo(px + 16 + (esMeta ? 30 : 22), py - 4); ctx.lineTo(px + 16, py + 6);
+      ctx.closePath(); ctx.fill();
+      ctx.lineWidth = 1;
+    }
+  }
+  // Plataformas móviles
+  for(const p of plataformas){
+    ctx.fillStyle = '#8a6238';
+    ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, 5); ctx.fill();
+    ctx.fillStyle = '#c99a5b'; ctx.fillRect(p.x, p.y, p.w, 4);
+  }
+  // Monedas, corazones y gemas
+  for(const m of monedas){
+    if(m.tomada) continue;
+    const bob = Math.sin(performance.now() / 300 + (m.fase || 0)) * 3;
+    if(m.corazon){
+      ctx.font = '22px serif'; ctx.textAlign = 'center';
+      ctx.fillText('♥', m.x, m.y + 7 + bob);
+    } else {
+      ctx.fillStyle = '#f5b942';
+      ctx.beginPath(); ctx.arc(m.x, m.y + bob, 9, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffe9a8';
+      ctx.beginPath(); ctx.arc(m.x, m.y + bob, 5.5, 0, 7); ctx.fill();
+    }
+  }
+  for(const g of gemas){
+    if(g.tomada) continue;
+    const bob = Math.sin(performance.now() / 260) * 4;
+    ctx.save(); ctx.translate(g.x, g.y + bob); ctx.rotate(Math.sin(performance.now() / 500) * 0.25);
+    ctx.fillStyle = '#22d3ee';
+    ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(9, 0); ctx.lineTo(0, 12); ctx.lineTo(-9, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.65)';
+    ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(4.5, 0); ctx.lineTo(0, 4); ctx.lineTo(-4.5, 0); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  // Enemigos
+  for(const e of enemigos){
+    if(e.muerto) continue;
+    if(e.tipo === 'camina'){
+      ctx.fillStyle = '#e2703a';
+      ctx.beginPath(); ctx.roundRect(e.x, e.y + 4, e.w, e.h - 4, 9); ctx.fill();
+      ctx.fillStyle = '#8a3c14';
+      const p1 = Math.sin(e.animT) * 4;
+      ctx.fillRect(e.x + 4, e.y + e.h - 3, 7, 4 + Math.max(0, p1));
+      ctx.fillRect(e.x + e.w - 11, e.y + e.h - 3, 7, 4 + Math.max(0, -p1));
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(e.x + (e.dir > 0 ? 18 : 8), e.y + 12, 4.4, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(e.x + (e.dir > 0 ? 18 : 8) + e.dir * 1.6, e.y + 12, 2.2, 0, 7); ctx.fillStyle = '#1c1005'; ctx.fill();
+    } else {
+      const ala = Math.sin(e.animT * 2.4) * 6;
+      ctx.fillStyle = '#6d5bd0';
+      ctx.beginPath(); ctx.ellipse(e.x - 4, e.y + 6 - ala, 10, 5, -0.5, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(e.x + e.w + 4, e.y + 6 - ala, 10, 5, 0.5, 0, 7); ctx.fill();
+      ctx.fillStyle = '#8b7ce8';
+      ctx.beginPath(); ctx.roundRect(e.x, e.y, e.w, e.h, 9); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(e.x + 8, e.y + 9, 3.6, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(e.x + e.w - 8, e.y + 9, 3.6, 0, 7); ctx.fill();
+      ctx.fillStyle = '#160f2e';
+      ctx.beginPath(); ctx.arc(e.x + 8, e.y + 9, 1.8, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(e.x + e.w - 8, e.y + 9, 1.8, 0, 7); ctx.fill();
+    }
+  }
+  // Partículas
+  for(const p of particulas){
+    ctx.globalAlpha = Math.max(0, p.vida * 1.8);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - 2.5, p.y - 2.5, 5, 5);
+  }
+  ctx.globalAlpha = 1;
+}
+function dibujaJugador(){
+  if(jugador.invuln > 0 && Math.floor(performance.now() / 90) % 2 === 0) return;
+  const { x, y } = jugador;
+  const paso = jugador.enSuelo && Math.abs(jugador.vx) > 30 ? Math.sin(jugador.animT) * 4 : 0;
+  ctx.fillStyle = '#20303f';
+  ctx.fillRect(x + 4, y + 24 + Math.max(0, paso), 6, 7 - Math.max(0, paso));
+  ctx.fillRect(x + 12, y + 24 + Math.max(0, -paso), 6, 7 - Math.max(0, -paso));
+  ctx.fillStyle = '#0e9f6e';
+  ctx.beginPath(); ctx.roundRect(x + 1, y + 10, 20, 16, 7); ctx.fill();
+  ctx.fillStyle = '#f2c79b';
+  ctx.beginPath(); ctx.arc(x + 11, y + 7, 8, 0, 7); ctx.fill();
+  ctx.fillStyle = '#14532d';
+  ctx.beginPath(); ctx.arc(x + 11, y + 5, 8.4, Math.PI, Math.PI * 2); ctx.fill();
+  ctx.fillRect(x + 2.6, y + 5, 16.8, 3);
+  ctx.fillStyle = '#12242f';
+  ctx.beginPath(); ctx.arc(x + 11 + jugador.dir * 3.4, y + 8, 1.7, 0, 7); ctx.fill();
+}
+
+/* ================= BUCLE ================= */
+let ultimo = performance.now();
+function bucle(ahora){
+  requestAnimationFrame(bucle);
+  const dt = Math.min((ahora - ultimo) / 1000, 0.033);
+  ultimo = ahora;
+  if(jugando){
+    tiempo += dt;
+    actualizaPlataformas(dt);
+    actualizaJugador(dt);
+    if(jugando) actualizaEnemigos(dt);
+    for(let i = particulas.length - 1; i >= 0; i--){
+      const p = particulas[i];
+      p.vida -= dt; p.vy += 620 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      if(p.vida <= 0) particulas.splice(i, 1);
+    }
+    actualizaHUD();
+  }
+  const camX = Math.max(0, Math.min(mundoW * TILE - W, jugador.x + jugador.w / 2 - W / 2));
+  const camY = Math.max(0, Math.min(Math.max(0, mundoH * TILE - H), jugador.y + jugador.h / 2 - H / 2));
+  dibujaFondo(camX);
+  ctx.save();
+  ctx.translate(-Math.round(camX), -Math.round(camY));
+  dibujaMundo(camX, camY);
+  dibujaJugador();
+  ctx.restore();
+}
+function nuevaPartida(){
+  monedasTotal = 0; gemasTotal = 0; vidas = 3; tiempo = 0;
+  cargarNivel(0);
+  jugando = true;
+}
+document.getElementById('b-jugar').addEventListener('click', () => {
+  document.getElementById('p-inicio').classList.add('oculto');
+  nuevaPartida();
+});
+document.getElementById('b-otra').addEventListener('click', () => {
+  document.getElementById('p-fin').classList.add('oculto');
+  nuevaPartida();
+});
+cargarNivel(0);
+requestAnimationFrame(bucle);
+</script>
+</body>
+</html>
