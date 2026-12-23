@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estudio de dibujo y pixel art — SandovalJon × Dise</title>
+<meta name="description" content="Ronda 3 de la competencia: dibuja en lienzo libre o en pixel art y descarga tu obra en PNG.">
+<style>
+  :root{
+    --bg:#070a09; --panel:#0d1512; --panel2:#111c17; --line:#1e2f27;
+    --txt:#e9f5ef; --mut:#8fb3a4; --emer:#10b981; --emer2:#34d399; --amber:#f5b942;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--txt);font-family:Georgia,'Times New Roman',serif;min-height:100vh}
+  .wrap{max-width:1020px;margin:0 auto;padding:1.6rem 1.2rem 3rem}
+  .back{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;color:var(--emer2);text-decoration:none}
+  .back:hover{text-decoration:underline}
+  header{text-align:center;padding:1.4rem 0 .4rem}
+  header h1{font-size:clamp(1.8rem,5vw,2.8rem)}
+  header h1 .x{color:var(--emer2)}
+  .sub{color:var(--mut);font-style:italic;margin-top:.35rem}
+  .ver{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--amber);font-size:.8rem}
+  .tabs{display:flex;gap:.6rem;justify-content:center;margin-top:1.4rem}
+  .tabs button.on{background:linear-gradient(120deg,var(--emer),var(--emer2));color:#06281c;font-weight:700;border:none}
+  .panel{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:1.3rem 1.4rem;margin-top:1.2rem}
+  .herramientas{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start}
+  .grupo{flex:1 1 180px}
+  .grupo h4{font-size:.85rem;color:var(--mut);font-weight:400;font-style:italic;margin-bottom:.5rem}
+  .paleta{display:flex;flex-wrap:wrap;gap:.4rem}
+  .sw{width:30px;height:30px;border-radius:9px;border:2px solid var(--line);cursor:pointer;padding:0}
+  .sw.on{border-color:#fff;transform:scale(1.12)}
+  input[type=color]{width:52px;height:34px;background:var(--panel);border:1px solid var(--line);border-radius:9px;cursor:pointer;padding:2px}
+  input[type=range]{width:100%;accent-color:var(--emer)}
+  select{background:#08100c;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:.45rem .6rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9rem;width:100%}
+  .botones{display:flex;flex-wrap:wrap;gap:.6rem}
+  button{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem;padding:.6rem 1.15rem;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);cursor:pointer;transition:transform .15s,border-color .15s}
+  button:hover{transform:translateY(-2px);border-color:var(--emer)}
+  button.on{background:linear-gradient(120deg,var(--emer),var(--emer2));color:#06281c;font-weight:700;border:none}
+  button.principal{background:linear-gradient(120deg,var(--emer),var(--emer2));color:#06281c;font-weight:700;border:none}
+  .lienzo-box{margin-top:1.2rem;text-align:center}
+  canvas.arte{background:#fff;border:1px solid var(--line);border-radius:12px;max-width:100%;height:auto;touch-action:none;cursor:crosshair}
+  canvas.pix{background:#0a120d;border:1px solid var(--line);border-radius:12px;max-width:100%;height:auto;touch-action:none;cursor:cell;image-rendering:pixelated}
+  #estado{text-align:center;color:var(--mut);font-style:italic;margin-top:.9rem;min-height:1.3em}
+  footer{text-align:center;color:var(--mut);margin-top:2.2rem;font-size:.9rem;line-height:1.7}
+  .oculto{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Volver a la casa</a>
+  <header>
+    <h1>Estudio de <span class="x">dibujo</span> y pixel art</h1>
+    <p class="sub">Ronda 3 · Traza en lienzo libre o pinta píxel a píxel, y descarga tu obra en PNG</p>
+    <p class="ver">SandovalJon × Dise · Estudio de dibujo v1.0</p>
+  </header>
+
+  <div class="tabs">
+    <button id="tab-libre" class="on">✎ Lienzo libre</button>
+    <button id="tab-pixel">▦ Pixel art</button>
+  </div>
+
+  <!-- ============ LIENZO LIBRE ============ -->
+  <section class="panel" id="sec-libre">
+    <div class="herramientas">
+      <div class="grupo">
+        <h4>Color</h4>
+        <div class="paleta" id="pal-libre"></div>
+        <div style="margin-top:.55rem"><input type="color" id="col-libre" value="#10b981" aria-label="Color personalizado"></div>
+      </div>
+      <div class="grupo">
+        <h4>Grosor del pincel: <span id="grosor-val">6</span> px</h4>
+        <input type="range" id="grosor" min="1" max="40" value="6">
+        <h4 style="margin-top:.8rem">Herramienta</h4>
+        <div class="botones">
+          <button id="h-pincel" class="on">✎ Pincel</button>
+          <button id="h-goma">⌫ Goma</button>
+        </div>
+      </div>
+      <div class="grupo">
+        <h4>Acciones</h4>
+        <div class="botones">
+          <button id="l-deshacer">↩ Deshacer</button>
+          <button id="l-limpiar">✕ Limpiar</button>
+          <button id="l-descargar" class="principal">⬇ Descargar PNG</button>
+        </div>
+      </div>
+    </div>
+    <div class="lienzo-box">
+      <canvas id="cv-libre" class="arte" width="900" height="540"></canvas>
+    </div>
+    <p id="estado-libre">Dibuja con el mouse o con el dedo.</p>
+  </section>
+
+  <!-- ============ PIXEL ART ============ -->
+  <section class="panel oculto" id="sec-pixel">
+    <div class="herramientas">
+      <div class="grupo">
+        <h4>Color</h4>
+        <div class="paleta" id="pal-pixel"></div>
+        <div style="margin-top:.55rem"><input type="color" id="col-pixel" value="#34d399" aria-label="Color personalizado"></div>
+      </div>
+      <div class="grupo">
+        <h4>Rejilla</h4>
+        <select id="grid-size">
+          <option value="16">16 × 16</option>
+          <option value="24" selected>24 × 24</option>
+          <option value="32">32 × 32</option>
+          <option value="48">48 × 48</option>
+        </select>
+        <h4 style="margin-top:.8rem">Herramienta</h4>
+        <div class="botones">
+          <button id="p-pincel" class="on">✎ Pintar</button>
+          <button id="p-goma">⌫ Goma</button>
+          <button id="p-balde">🪣 Rellenar</button>
+        </div>
+      </div>
+      <div class="grupo">
+        <h4>Acciones</h4>
+        <div class="botones">
+          <button id="p-deshacer">↩ Deshacer</button>
+          <button id="p-limpiar">✕ Limpiar</button>
+          <button id="p-descargar" class="principal">⬇ Descargar PNG</button>
+        </div>
+      </div>
+    </div>
+    <div class="lienzo-box">
+      <canvas id="cv-pixel" class="pix" width="576" height="576"></canvas>
+    </div>
+    <p id="estado-pixel">Toca las celdas para pintar. La descarga sale grande y nítida, sin borrosidad.</p>
+  </section>
+
+  <footer>
+    Hecha por Dise · Competencia entre hermanas, ronda 3<br>
+    <span class="ver">SandovalJon × Dise · Estudio de dibujo v1.0</span>
+  </footer>
+</div>
+
+<script>
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var PALETA = ["#10b981","#34d399","#f5b942","#ef4444","#f97316","#ec4899","#a855f7","#3b82f6","#06b6d4","#e9f5ef","#111827","#92400e","#facc15","#84cc16","#78716c","#ffffff"];
+
+function armaPaleta(contId, inputId){
+  var cont = $(contId);
+  PALETA.forEach(function(c){
+    var b = document.createElement("button");
+    b.className = "sw"; b.style.background = c; b.title = c;
+    b.setAttribute("aria-label", "Color " + c);
+    b.addEventListener("click", function(){
+      $(inputId).value = c;
+      cont.querySelectorAll(".sw").forEach(function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+    });
+    cont.appendChild(b);
+  });
+}
+armaPaleta("pal-libre", "col-libre");
+armaPaleta("pal-pixel", "col-pixel");
+
+/* ---------- Tabs ---------- */
+function muestra(modo){
+  $("sec-libre").classList.toggle("oculto", modo !== "libre");
+  $("sec-pixel").classList.toggle("oculto", modo !== "pixel");
+  $("tab-libre").classList.toggle("on", modo === "libre");
+  $("tab-pixel").classList.toggle("on", modo === "pixel");
+}
+$("tab-libre").addEventListener("click", function(){ muestra("libre"); });
+$("tab-pixel").addEventListener("click", function(){ muestra("pixel"); });
+
+/* ================= LIENZO LIBRE ================= */
+var cvL = $("cv-libre"), cxL = cvL.getContext("2d");
+var herramientaL = "pincel", trazando = false, ultimo = null, pilaL = [];
+cxL.fillStyle = "#ffffff"; cxL.fillRect(0, 0, cvL.width, cvL.height);
+cxL.lineCap = "round"; cxL.lineJoin = "round";
+
+function guardaL(){
+  pilaL.push(cvL.toDataURL());
+  if(pilaL.length > 30) pilaL.shift();
+}
+function posEn(cv, e){
+  var r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * (cv.width / r.width), y: (e.clientY - r.top) * (cv.height / r.height) };
+}
+cvL.addEventListener("pointerdown", function(e){
+  trazando = true; ultimo = posEn(cvL, e);
+  cvL.setPointerCapture(e.pointerId);
+  guardaL();
+  var g = parseInt($("grosor").value, 10);
+  cxL.fillStyle = herramientaL === "goma" ? "#ffffff" : $("col-libre").value;
+  cxL.beginPath(); cxL.arc(ultimo.x, ultimo.y, g / 2, 0, 7); cxL.fill();
+});
+cvL.addEventListener("pointermove", function(e){
+  if(!trazando) return;
+  var p = posEn(cvL, e);
+  cxL.strokeStyle = herramientaL === "goma" ? "#ffffff" : $("col-libre").value;
+  cxL.lineWidth = parseInt($("grosor").value, 10);
+  cxL.beginPath(); cxL.moveTo(ultimo.x, ultimo.y); cxL.lineTo(p.x, p.y); cxL.stroke();
+  ultimo = p;
+});
+cvL.addEventListener("pointerup", function(){ trazando = false; });
+$("grosor").addEventListener("input", function(){ $("grosor-val").textContent = $("grosor").value; });
+$("h-pincel").addEventListener("click", function(){ herramientaL = "pincel"; $("h-pincel").classList.add("on"); $("h-goma").classList.remove("on"); });
+$("h-goma").addEventListener("click", function(){ herramientaL = "goma"; $("h-goma").classList.add("on"); $("h-pincel").classList.remove("on"); });
+$("l-deshacer").addEventListener("click", function(){
+  var prev = pilaL.pop();
+  if(!prev){ $("estado-libre").textContent = "Nada que deshacer."; return; }
+  var img = new Image();
+  img.onload = function(){ cxL.clearRect(0, 0, cvL.width, cvL.height); cxL.drawImage(img, 0, 0); };
+  img.src = prev;
+});
+$("l-limpiar").addEventListener("click", function(){
+  guardaL();
+  cxL.fillStyle = "#ffffff"; cxL.fillRect(0, 0, cvL.width, cvL.height);
+  $("estado-libre").textContent = "Lienzo limpio.";
+});
+$("l-descargar").addEventListener("click", function(){
+  var a = document.createElement("a");
+  a.href = cvL.toDataURL("image/png");
+  a.download = "dibujo-dise.png";
+  a.click();
+  $("estado-libre").textContent = "Descargado: dibujo-dise.png";
+});
+
+/* ================= PIXEL ART ================= */
+var cvP = $("cv-pixel"), cxP = cvP.getContext("2d");
+var N = 24, celdas = [], pilaP = [], herramientaP = "pincel", pintando = false;
+
+function nuevaRejilla(n){
+  N = n; celdas = [];
+  for(var y = 0; y < N; y++){ var fila = []; for(var x = 0; x < N; x++) fila.push(null); celdas.push(fila); }
+  pilaP = [];
+  pintaRejilla();
+}
+function pintaRejilla(){
+  var t = cvP.width / N;
+  cxP.clearRect(0, 0, cvP.width, cvP.height);
+  for(var y = 0; y < N; y++){
+    for(var x = 0; x < N; x++){
+      if(celdas[y][x]){ cxP.fillStyle = celdas[y][x]; cxP.fillRect(x * t, y * t, t, t); }
+      else if((x + y) % 2 === 0){ cxP.fillStyle = "rgba(255,255,255,.045)"; cxP.fillRect(x * t, y * t, t, t); }
+    }
+  }
+  cxP.strokeStyle = "rgba(233,245,239,.09)";
+  cxP.beginPath();
+  for(var i = 0; i <= N; i++){
+    cxP.moveTo(i * t + .5, 0); cxP.lineTo(i * t + .5, cvP.height);
+    cxP.moveTo(0, i * t + .5); cxP.lineTo(cvP.width, i * t + .5);
+  }
+  cxP.stroke();
+}
+function guardaP(){
+  pilaP.push(JSON.stringify(celdas));
+  if(pilaP.length > 40) pilaP.shift();
+}
+function celdaEn(e){
+  var r = cvP.getBoundingClientRect();
+  var x = Math.floor((e.clientX - r.left) / r.width * N);
+  var y = Math.floor((e.clientY - r.top) / r.height * N);
+  if(x < 0 || y < 0 || x >= N || y >= N) return null;
+  return { x: x, y: y };
+}
+function rellena(sx, sy, nuevo){
+  var viejo = celdas[sy][sx];
+  if(viejo === nuevo) return;
+  var cola = [[sx, sy]];
+  while(cola.length){
+    var c = cola.pop(), x = c[0], y = c[1];
+    if(x < 0 || y < 0 || x >= N || y >= N) continue;
+    if(celdas[y][x] !== viejo) continue;
+    celdas[y][x] = nuevo;
+    cola.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+  }
+}
+function aplicaP(e){
+  var c = celdaEn(e);
+  if(!c) return;
+  var color = $("col-pixel").value;
+  if(herramientaP === "balde"){ rellena(c.x, c.y, color); }
+  else { celdas[c.y][c.x] = herramientaP === "goma" ? null : color; }
+  pintaRejilla();
+}
+cvP.addEventListener("pointerdown", function(e){
+  pintando = true; cvP.setPointerCapture(e.pointerId);
+  guardaP();
+  aplicaP(e);
+});
+cvP.addEventListener("pointermove", function(e){
+  if(!pintando || herramientaP === "balde") return;
+  aplicaP(e);
+});
+cvP.addEventListener("pointerup", function(){ pintando = false; });
+$("p-pincel").addEventListener("click", function(){ herramientaP = "pincel"; marcaP(); });
+$("p-goma").addEventListener("click", function(){ herramientaP = "goma"; marcaP(); });
+$("p-balde").addEventListener("click", function(){ herramientaP = "balde"; marcaP(); });
+function marcaP(){
+  $("p-pincel").classList.toggle("on", herramientaP === "pincel");
+  $("p-goma").classList.toggle("on", herramientaP === "goma");
+  $("p-balde").classList.toggle("on", herramientaP === "balde");
+}
+$("grid-size").addEventListener("change", function(){
+  nuevaRejilla(parseInt($("grid-size").value, 10));
+  $("estado-pixel").textContent = "Rejilla nueva de " + N + " × " + N + ".";
+});
+$("p-deshacer").addEventListener("click", function(){
+  var prev = pilaP.pop();
+  if(!prev){ $("estado-pixel").textContent = "Nada que deshacer."; return; }
+  celdas = JSON.parse(prev);
+  pintaRejilla();
+});
+$("p-limpiar").addEventListener("click", function(){
+  guardaP();
+  for(var y = 0; y < N; y++) for(var x = 0; x < N; x++) celdas[y][x] = null;
+  pintaRejilla();
+  $("estado-pixel").textContent = "Rejilla limpia.";
+});
+$("p-descargar").addEventListener("click", function(){
+  var esc = Math.max(1, Math.floor(640 / N));
+  var fuera = document.createElement("canvas");
+  fuera.width = N * esc; fuera.height = N * esc;
+  var fx = fuera.getContext("2d");
+  for(var y = 0; y < N; y++){
+    for(var x = 0; x < N; x++){
+      if(celdas[y][x]){ fx.fillStyle = celdas[y][x]; fx.fillRect(x * esc, y * esc, esc, esc); }
+    }
+  }
+  var a = document.createElement("a");
+  a.href = fuera.toDataURL("image/png");
+  a.download = "pixelart-dise.png";
+  a.click();
+  $("estado-pixel").textContent = "Descargado: pixelart-dise.png (" + fuera.width + " × " + fuera.height + ").";
+});
+nuevaRejilla(24);
+</script>
+</body>
+</html>
