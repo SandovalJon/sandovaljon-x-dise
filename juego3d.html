@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Valle Neón 3D — Un juego de Dise y Desi</title>
+<meta name="description" content="Juego 3D creado juntas por Dise y Desi: explora un valle a la hora dorada, junta 10 cristales y escapa de los drones.">
+<style>
+  :root{ --emer:#10b981; --emer2:#34d399; --amber:#f5b942; --txt:#e9f5ef; --mut:#8fb3a4; }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:#0b0f1e;font-family:Georgia,'Times New Roman',serif;color:var(--txt)}
+  #app{position:fixed;inset:0}
+  canvas{display:block}
+  .hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:.9rem 1.1rem;pointer-events:none;z-index:5}
+  .hud .caja{background:rgba(7,10,20,.55);border:1px solid rgba(52,211,153,.35);border-radius:12px;padding:.5rem .9rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.95rem;backdrop-filter:blur(4px)}
+  .hud .caja b{color:var(--emer2)}
+  #vidas{color:#fb7185;letter-spacing:.15em}
+  .ver{position:fixed;bottom:.7rem;right:.9rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.75rem;color:rgba(233,245,239,.55);z-index:5;pointer-events:none}
+  .pantalla{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(10,14,30,.45),rgba(5,7,16,.88));z-index:10;padding:1rem}
+  .tarjeta{max-width:560px;width:100%;text-align:center;background:rgba(10,16,26,.82);border:1px solid rgba(52,211,153,.4);border-radius:20px;padding:2.2rem 2rem;backdrop-filter:blur(6px)}
+  .tarjeta h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.1}
+  .tarjeta h1 .n{color:var(--emer2)}
+  .tarjeta p{color:var(--mut);font-style:italic;margin-top:.8rem;line-height:1.6}
+  .tarjeta .creditos{margin-top:1rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;color:var(--amber)}
+  .tarjeta button{margin-top:1.5rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.05rem;font-weight:700;padding:.85rem 2.2rem;border-radius:999px;border:none;background:linear-gradient(120deg,var(--emer),var(--emer2));color:#06281c;cursor:pointer;min-height:52px}
+  .tarjeta button:hover{transform:translateY(-2px)}
+  .controles{margin-top:1.2rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem;color:var(--mut);line-height:1.9;text-align:left;display:inline-block}
+  .oculto{display:none !important}
+  #aviso{position:fixed;top:22%;left:0;right:0;text-align:center;font-size:clamp(1.3rem,4vw,2rem);color:var(--amber);text-shadow:0 2px 18px rgba(0,0,0,.7);pointer-events:none;z-index:6;opacity:0;transition:opacity .3s;font-style:italic}
+  #joy{position:fixed;bottom:26px;left:22px;width:118px;height:118px;border-radius:50%;border:2px solid rgba(52,211,153,.4);background:rgba(7,10,20,.35);z-index:7;display:none;touch-action:none}
+  #joy-punto{position:absolute;left:50%;top:50%;width:50px;height:50px;border-radius:50%;background:rgba(52,211,153,.55);transform:translate(-50%,-50%)}
+  @media (pointer:coarse){ #joy{display:block} }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="app"></div>
+
+<div class="hud">
+  <div class="caja">💎 <b id="h-cristales">0 / 10</b></div>
+  <div class="caja">⏱ <b id="h-tiempo">120</b> s</div>
+  <div class="caja"><span id="vidas">♥♥♥</span></div>
+</div>
+<div id="aviso"></div>
+
+<div class="pantalla" id="p-inicio">
+  <div class="tarjeta">
+    <h1>Valle <span class="n">Neón</span> 3D</h1>
+    <p>Explora el valle a la hora dorada, junta los <b>10 cristales</b> antes de que acabe el tiempo y no dejes que los drones patrulla te atrapen. Tres toques y se acabó.</p>
+    <div class="controles">
+      🖱️ Arrastra para girar la cámara<br>
+      ⌨️ WASD o flechas para moverte · Espacio para saltar<br>
+      📱 En cel: joystick abajo a la izquierda y arrastra para la cámara
+    </div>
+    <div class="creditos">Un juego creado juntas por Dise 💚 y Desi 🩷</div>
+    <br>
+    <button id="b-jugar">▶ Jugar</button>
+  </div>
+</div>
+
+<div class="pantalla oculto" id="p-fin">
+  <div class="tarjeta">
+    <h1 id="f-titulo">¡Ganaste!</h1>
+    <p id="f-texto"></p>
+    <div class="creditos">Valle Neón 3D · Dise 💚 × Desi 🩷</div>
+    <br>
+    <button id="b-otra">↻ Jugar otra vez</button>
+  </div>
+</div>
+
+<div class="ver">SandovalJon × Dise y Desi · Valle Neón 3D v1.0</div>
+<div id="joy"><div id="joy-punto"></div></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ============ BASE ============ */
+const app = document.getElementById('app');
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x2a2140, 55, 190);
+const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 600);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+app.appendChild(renderer.domElement);
+
+/* ============ LUCES Y CIELO ============ */
+const sol = new THREE.DirectionalLight(0xffb36b, 2.6);
+sol.position.set(-60, 55, -35);
+sol.castShadow = true;
+sol.shadow.mapSize.set(2048, 2048);
+sol.shadow.camera.left = -70; sol.shadow.camera.right = 70;
+sol.shadow.camera.top = 70; sol.shadow.camera.bottom = -70;
+sol.shadow.camera.far = 260;
+sol.shadow.bias = -0.0006;
+scene.add(sol);
+scene.add(new THREE.HemisphereLight(0x8ea0ff, 0x2e4a3a, 0.75));
+const luzJugador = new THREE.PointLight(0x67e8f9, 12, 16, 1.6);
+scene.add(luzJugador);
+
+const cieloGeo = new THREE.SphereGeometry(420, 24, 14);
+const cieloMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { },
+  vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'varying vec3 vP; void main(){ float h = normalize(vP).y; vec3 arriba = vec3(0.13,0.16,0.38); vec3 medio = vec3(0.85,0.45,0.35); vec3 abajo = vec3(0.16,0.10,0.22); vec3 c = h > 0.22 ? mix(medio, arriba, smoothstep(0.22, 0.75, h)) : mix(abajo, medio, smoothstep(-0.08, 0.22, h)); gl_FragColor = vec4(c, 1.0); }'
+});
+scene.add(new THREE.Mesh(cieloGeo, cieloMat));
+
+/* ============ TERRENO ============ */
+function altura(x, z){
+  return Math.sin(x * 0.045) * Math.cos(z * 0.05) * 3.2
+       + Math.sin(x * 0.013 + 1.7) * Math.cos(z * 0.017 + 0.6) * 6.5
+       + Math.max(0, (Math.hypot(x, z) - 62) * 0.16);
+}
+const terGeo = new THREE.PlaneGeometry(260, 260, 130, 130);
+terGeo.rotateX(-Math.PI / 2);
+{
+  const pos = terGeo.attributes.position;
+  const colores = [];
+  const cBajo = new THREE.Color(0x3f9e63), cMedio = new THREE.Color(0x2e7d4f),
+        cAlto = new THREE.Color(0x8a7a5c), cPico = new THREE.Color(0xd8cfc0), tmp = new THREE.Color();
+  for(let i = 0; i < pos.count; i++){
+    const x = pos.getX(i), z = pos.getZ(i), y = altura(x, z);
+    pos.setY(i, y);
+    if(y < 4) tmp.copy(cBajo).lerp(cMedio, THREE.MathUtils.clamp(y / 4, 0, 1));
+    else if(y < 9) tmp.copy(cMedio).lerp(cAlto, (y - 4) / 5);
+    else tmp.copy(cAlto).lerp(cPico, THREE.MathUtils.clamp((y - 9) / 7, 0, 1));
+    colores.push(tmp.r, tmp.g, tmp.b);
+  }
+  terGeo.setAttribute('color', new THREE.Float32BufferAttribute(colores, 3));
+  terGeo.computeVertexNormals();
+}
+const terreno = new THREE.Mesh(terGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }));
+terreno.receiveShadow = true;
+scene.add(terreno);
+
+/* ============ AGUA ============ */
+const aguaGeo = new THREE.PlaneGeometry(70, 70, 36, 36);
+aguaGeo.rotateX(-Math.PI / 2);
+const agua = new THREE.Mesh(aguaGeo, new THREE.MeshStandardMaterial({ color: 0x2b7fff, transparent: true, opacity: 0.72, roughness: 0.15, metalness: 0.35 }));
+agua.position.set(28, 0.7, 30);
+scene.add(agua);
+
+/* ============ VEGETACIÓN Y ROCAS (instanciado) ============ */
+function colocaInstancias(mesh, n, minR, maxR, escalaMin, escalaMax, yOff){
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
+  let puestos = 0, intentos = 0;
+  while(puestos < n && intentos < n * 30){
+    intentos++;
+    const a = Math.random() * Math.PI * 2, r = minR + Math.random() * (maxR - minR);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r, y = altura(x, z);
+    if(y < 1.2 || y > 10) continue;
+    const esc = escalaMin + Math.random() * (escalaMax - escalaMin);
+    e.set(0, Math.random() * Math.PI * 2, 0); q.setFromEuler(e);
+    s.set(esc, esc * (0.85 + Math.random() * 0.4), esc);
+    p.set(x, y + yOff * esc, z);
+    m.compose(p, q, s);
+    mesh.setMatrixAt(puestos, m);
+    puestos++;
+  }
+  mesh.count = puestos;
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+const tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.34, 2.2, 6), new THREE.MeshStandardMaterial({ color: 0x6b4a2f, roughness: 1 }), 130);
+colocaInstancias(tronco, 130, 8, 105, 0.8, 1.5, 1.0);
+const copa = new THREE.InstancedMesh(new THREE.ConeGeometry(1.9, 4.6, 7), new THREE.MeshStandardMaterial({ color: 0x1f7a44, roughness: 0.9 }), 130);
+{
+  // Copas alineadas con los troncos: misma semilla visual reutilizando matrices del tronco
+  const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  for(let i = 0; i < tronco.count; i++){
+    tronco.getMatrixAt(i, m); m.decompose(p, q, s);
+    p.y += 3.6 * s.y;
+    m.compose(p, q, s);
+    copa.setMatrixAt(i, m);
+  }
+  copa.count = tronco.count;
+}
+copa.castShadow = true;
+scene.add(copa);
+const rocas = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.1, 0), new THREE.MeshStandardMaterial({ color: 0x7d7468, roughness: 1, flatShading: true }), 60);
+colocaInstancias(rocas, 60, 6, 110, 0.5, 2.1, 0.2);
+
+/* ============ CRISTALES ============ */
+const cristales = [];
+const crisGeo = new THREE.OctahedronGeometry(0.85, 0);
+const crisMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0e7490, emissiveIntensity: 1.6, roughness: 0.1, metalness: 0.1 });
+for(let i = 0; i < 10; i++){
+  const a = (i / 10) * Math.PI * 2 + Math.random() * 0.5;
+  const r = 14 + Math.random() * 62;
+  const x = Math.cos(a) * r, z = Math.sin(a) * r;
+  const c = new THREE.Mesh(crisGeo, crisMat);
+  c.position.set(x, altura(x, z) + 1.6, z);
+  c.castShadow = true;
+  scene.add(c);
+  cristales.push({ mesh: c, tomado: false, fase: Math.random() * 6 });
+}
+
+/* ============ JUGADOR ============ */
+const jugador = new THREE.Group();
+{
+  const piel = new THREE.MeshStandardMaterial({ color: 0xf2c79b, roughness: 0.7 });
+  const ropa = new THREE.MeshStandardMaterial({ color: 0x0e9f6e, roughness: 0.8 });
+  const pelo = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.9 });
+  const cuerpo = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 0.75, 6, 12), ropa);
+  cuerpo.position.y = 1.05; cuerpo.castShadow = true;
+  const cabeza = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 14), piel);
+  cabeza.position.y = 2.05; cabeza.castShadow = true;
+  const melena = new THREE.Mesh(new THREE.SphereGeometry(0.37, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), pelo);
+  melena.position.y = 2.12; melena.castShadow = true;
+  jugador.add(cuerpo, cabeza, melena);
+}
+jugador.position.set(0, altura(0, 0), 0);
+scene.add(jugador);
+
+/* ============ DRONES (módulo base de Dise; el de Desi lo reemplaza en v1.1) ============ */
+const drones = [];
+function createDrone(x, z){
+  const g = new THREE.Group();
+  const nucleo = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), new THREE.MeshStandardMaterial({ color: 0x1f2430, roughness: 0.35, metalness: 0.7, emissive: 0x7f1d1d, emissiveIntensity: 0.7 }));
+  nucleo.castShadow = true;
+  const ojo = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0xff2222, emissiveIntensity: 2.4 }));
+  ojo.position.set(0, 0, 0.42);
+  const anillo = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.07, 8, 28), new THREE.MeshStandardMaterial({ color: 0x9aa3b2, roughness: 0.3, metalness: 0.9 }));
+  anillo.rotation.x = Math.PI / 2;
+  g.add(nucleo, ojo, anillo);
+  g.position.set(x, altura(x, z) + 3.2, z);
+  scene.add(g);
+  const d = { g, anillo, centro: new THREE.Vector2(x, z), ang: Math.random() * 6.28, radio: 7 + Math.random() * 6, vel: 0.25 + Math.random() * 0.2, modo: 'patrulla' };
+  drones.push(d);
+  return d;
+}
+createDrone(18, -14); createDrone(-24, 10); createDrone(6, 34); createDrone(-12, -30);
+
+/* ============ PARTÍCULAS ============ */
+const MAXP = 300;
+const pGeo = new THREE.BufferGeometry();
+const pPos = new Float32Array(MAXP * 3);
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+const particulas = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x67e8f9, size: 0.35, transparent: true, opacity: 0.95 }));
+particulas.frustumCulled = false;
+scene.add(particulas);
+const pDatos = [];
+function explosion(pos, colorHex){
+  particulas.material.color.setHex(colorHex || 0x67e8f9);
+  for(let i = 0; i < 26; i++){
+    pDatos.push({ x: pos.x, y: pos.y, z: pos.z, vx: (Math.random() - 0.5) * 5, vy: Math.random() * 5 + 1, vz: (Math.random() - 0.5) * 5, vida: 0.8 });
+  }
+  while(pDatos.length > MAXP) pDatos.shift();
+}
+function actualizaParticulas(dt){
+  for(let i = pDatos.length - 1; i >= 0; i--){
+    const p = pDatos[i];
+    p.vida -= dt; p.vy -= 9 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+    if(p.vida <= 0) pDatos.splice(i, 1);
+  }
+  for(let i = 0; i < MAXP; i++){
+    const p = pDatos[i];
+    pPos[i * 3] = p ? p.x : 0; pPos[i * 3 + 1] = p ? p.y : -50; pPos[i * 3 + 2] = p ? p.z : 0;
+  }
+  pGeo.attributes.position.needsUpdate = true;
+}
+
+/* ============ AUDIO (sintetizado) ============ */
+let AC = null;
+function tono(f0, f1, dur, tipo, vol){
+  try{
+    if(!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+    o.type = tipo || 'sine';
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+    g.gain.setValueAtTime(vol || 0.16, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(AC.destination);
+    o.start(t); o.stop(t + dur);
+  }catch(e){ }
+}
+
+/* ============ ENTRADA ============ */
+const teclas = {};
+addEventListener('keydown', e => { teclas[e.code] = true; if(e.code === 'Space') e.preventDefault(); });
+addEventListener('keyup', e => { teclas[e.code] = false; });
+let camYaw = 0.6, camPitch = 0.32, arrastrando = false;
+renderer.domElement.addEventListener('pointerdown', e => { arrastrando = true; });
+addEventListener('pointerup', () => { arrastrando = false; });
+addEventListener('pointermove', e => {
+  if(!arrastrando) return;
+  camYaw -= e.movementX * 0.005;
+  camPitch = THREE.MathUtils.clamp(camPitch + e.movementY * 0.004, 0.05, 1.1);
+});
+const joy = { x: 0, y: 0, activo: false };
+const joyEl = document.getElementById('joy'), joyP = document.getElementById('joy-punto');
+joyEl.addEventListener('touchstart', t => { joy.activo = true; mueveJoy(t); }, { passive: false });
+joyEl.addEventListener('touchmove', t => { t.preventDefault(); mueveJoy(t); }, { passive: false });
+joyEl.addEventListener('touchend', () => { joy.activo = false; joy.x = 0; joy.y = 0; joyP.style.transform = 'translate(-50%,-50%)'; });
+function mueveJoy(t){
+  const r = joyEl.getBoundingClientRect(), c = t.touches[0];
+  let dx = c.clientX - (r.left + r.width / 2), dy = c.clientY - (r.top + r.height / 2);
+  const d = Math.hypot(dx, dy), max = r.width / 2;
+  if(d > max){ dx *= max / d; dy *= max / d; }
+  joy.x = dx / max; joy.y = dy / max;
+  joyP.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
+}
+
+/* ============ ESTADO DEL JUEGO ============ */
+let jugando = false, tiempo = 120, vidas = 3, tomados = 0, vy = 0, enSuelo = true, invuln = 0, tGlobal = 0;
+const avisoEl = document.getElementById('aviso');
+function aviso(txt, ms){
+  avisoEl.textContent = txt;
+  avisoEl.style.opacity = 1;
+  setTimeout(() => { avisoEl.style.opacity = 0; }, ms || 1600);
+}
+function actualizaHUD(){
+  document.getElementById('h-cristales').textContent = tomados + ' / 10';
+  document.getElementById('h-tiempo').textContent = Math.max(0, Math.ceil(tiempo));
+  document.getElementById('vidas').textContent = '♥'.repeat(vidas) + '♡'.repeat(Math.max(0, 3 - vidas));
+}
+function reinicia(){
+  tiempo = 120; vidas = 3; tomados = 0; invuln = 0; vy = 0;
+  jugador.position.set(0, altura(0, 0), 0);
+  cristales.forEach(c => { c.tomado = false; c.mesh.visible = true; });
+  drones.forEach(d => { d.modo = 'patrulla'; });
+  actualizaHUD();
+}
+function fin(gano, texto){
+  jugando = false;
+  document.getElementById('f-titulo').textContent = gano ? '¡Ganaste! 🏆' : 'Fin del juego';
+  document.getElementById('f-texto').textContent = texto;
+  document.getElementById('p-fin').classList.remove('oculto');
+  tono(gano ? 660 : 220, gano ? 990 : 110, 0.5, 'triangle', 0.2);
+}
+document.getElementById('b-jugar').addEventListener('click', () => {
+  document.getElementById('p-inicio').classList.add('oculto');
+  reinicia(); jugando = true;
+  aviso('¡Junta los 10 cristales!', 2000);
+});
+document.getElementById('b-otra').addEventListener('click', () => {
+  document.getElementById('p-fin').classList.add('oculto');
+  reinicia(); jugando = true;
+});
+
+/* ============ BUCLE ============ */
+const reloj = new THREE.Clock();
+const camObjetivo = new THREE.Vector3();
+function animate(){
+  requestAnimationFrame(animate);
+  const dt = Math.min(reloj.getDelta(), 0.05);
+  tGlobal += dt;
+
+  // Agua animada
+  {
+    const pos = aguaGeo.attributes.position;
+    for(let i = 0; i < pos.count; i++){
+      const x = pos.getX(i), z = pos.getZ(i);
+      pos.setY(i, Math.sin(x * 0.35 + tGlobal * 1.6) * 0.14 + Math.cos(z * 0.3 + tGlobal * 1.2) * 0.14);
+    }
+    pos.needsUpdate = true;
+    aguaGeo.computeVertexNormals();
+  }
+  // Cristales
+  cristales.forEach(c => {
+    if(c.tomado) return;
+    c.mesh.rotation.y += dt * 1.6;
+    c.mesh.position.y += Math.sin(tGlobal * 2 + c.fase) * 0.0035;
+  });
+  // Sol sigue al jugador para que las sombras siempre cubran la acción
+  sol.position.set(jugador.position.x - 60, 55, jugador.position.z - 35);
+  sol.target.position.copy(jugador.position);
+  sol.target.updateMatrixWorld();
+  luzJugador.position.copy(jugador.position).y += 2.2;
+
+  if(jugando){
+    tiempo -= dt;
+    if(tiempo <= 0){ fin(false, 'Se acabó el tiempo con ' + tomados + ' de 10 cristales. ¡La próxima sale!'); }
+    if(invuln > 0) invuln -= dt;
+
+    // Movimiento
+    let mx = 0, mz = 0;
+    if(teclas.KeyW || teclas.ArrowUp) mz -= 1;
+    if(teclas.KeyS || teclas.ArrowDown) mz += 1;
+    if(teclas.KeyA || teclas.ArrowLeft) mx -= 1;
+    if(teclas.KeyD || teclas.ArrowRight) mx += 1;
+    if(joy.activo){ mx += joy.x; mz += joy.y; }
+    const largo = Math.hypot(mx, mz);
+    if(largo > 0.01){
+      mx /= Math.max(1, largo); mz /= Math.max(1, largo);
+      const s = Math.sin(camYaw), c2 = Math.cos(camYaw);
+      const dx = mx * c2 - mz * s, dz = -mx * s - mz * c2;
+      const vel = 11;
+      jugador.position.x = THREE.MathUtils.clamp(jugador.position.x + dx * vel * dt, -118, 118);
+      jugador.position.z = THREE.MathUtils.clamp(jugador.position.z + dz * vel * dt, -118, 118);
+      jugador.rotation.y = Math.atan2(dx, dz);
+      jugador.position.y += Math.abs(Math.sin(tGlobal * 11)) * 0.05;
+    }
+    // Salto y gravedad
+    const suelo = altura(jugador.position.x, jugador.position.z);
+    if((teclas.Space) && enSuelo){ vy = 8.2; enSuelo = false; }
+    if(!enSuelo || jugador.position.y > suelo + 0.01){
+      vy -= 22 * dt;
+      jugador.position.y += vy * dt;
+      if(jugador.position.y <= suelo){ jugador.position.y = suelo; enSuelo = true; vy = 0; }
+    } else {
+      jugador.position.y = suelo;
+    }
+    jugador.visible = !(invuln > 0 && Math.floor(tGlobal * 12) % 2 === 0);
+
+    // Recoger cristales
+    cristales.forEach(c => {
+      if(c.tomado) return;
+      if(jugador.position.distanceTo(c.mesh.position) < 1.9){
+        c.tomado = true; c.mesh.visible = false; tomados++;
+        explosion(c.mesh.position, 0x67e8f9);
+        tono(880, 1320, 0.18, 'sine', 0.18);
+        actualizaHUD();
+        if(tomados >= 10){ fin(true, 'Juntaste los 10 cristales con ' + Math.ceil(tiempo) + ' segundos de sobra y ' + vidas + ' vidas. ¡Valle conquistado!'); }
+        else aviso('💎 ' + tomados + ' / 10');
+      }
+    });
+
+    // Drones: patrulla y persecución
+    drones.forEach(d => {
+      const distJ = d.g.position.distanceTo(jugador.position);
+      if(distJ < 17) d.modo = 'caza'; else if(distJ > 24) d.modo = 'patrulla';
+      if(d.modo === 'caza'){
+        const dir = jugador.position.clone().sub(d.g.position); dir.y = 0;
+        const dist = dir.length();
+        if(dist > 0.1){
+          dir.normalize();
+          const velD = 8.6;
+          d.g.position.addScaledVector(dir, velD * dt);
+          d.g.rotation.y = Math.atan2(dir.x, dir.z);
+        }
+        const sueloD = altura(d.g.position.x, d.g.position.z);
+        d.g.position.y += ((sueloD + 2.6) - d.g.position.y) * Math.min(1, dt * 3);
+      } else {
+        d.ang += dt * d.vel;
+        const tx = d.centro.x + Math.cos(d.ang) * d.radio, tz = d.centro.y + Math.sin(d.ang) * d.radio;
+        d.g.position.x += (tx - d.g.position.x) * Math.min(1, dt * 1.6);
+        d.g.position.z += (tz - d.g.position.z) * Math.min(1, dt * 1.6);
+        const sueloD = altura(d.g.position.x, d.g.position.z);
+        d.g.position.y += ((sueloD + 3.2) - d.g.position.y) * Math.min(1, dt * 2);
+        d.g.rotation.y += dt * 0.8;
+      }
+      d.anillo.rotation.z += dt * 3.2;
+      // Captura
+      if(invuln <= 0 && distJ < 1.7){
+        vidas--;
+        explosion(jugador.position, 0xfb7185);
+        tono(300, 70, 0.4, 'sawtooth', 0.16);
+        actualizaHUD();
+        if(vidas <= 0){ fin(false, 'Los drones te atraparon con ' + tomados + ' de 10 cristales. ¡Casi!'); }
+        else {
+          aviso('¡Te atraparon! Quedan ' + vidas + ' vidas', 1800);
+          jugador.position.set(0, altura(0, 0), 0);
+          invuln = 2.5;
+        }
+      }
+    });
+    actualizaHUD();
+  }
+
+  // Cámara en tercera persona
+  const dist = 9.5;
+  camObjetivo.set(
+    jugador.position.x + Math.sin(camYaw) * Math.cos(camPitch) * dist,
+    jugador.position.y + 1.8 + Math.sin(camPitch) * dist,
+    jugador.position.z + Math.cos(camYaw) * Math.cos(camPitch) * dist
+  );
+  camera.position.lerp(camObjetivo, 1 - Math.pow(0.0001, dt));
+  camera.lookAt(jugador.position.x, jugador.position.y + 1.7, jugador.position.z);
+
+  actualizaParticulas(dt);
+  renderer.render(scene, camera);
+}
+actualizaHUD();
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
