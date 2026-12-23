@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laboratorio de contraseñas — SandovalJon × Dise</title>
+<meta name="description" content="Ronda 4 de la competencia: analiza la fuerza de tus contraseñas, genera claves seguras y frases de contraseña. Todo local, nada sale de tu navegador.">
+<style>
+  :root{
+    --bg:#070a09; --panel:#0d1512; --panel2:#111c17; --line:#1e2f27;
+    --txt:#e9f5ef; --mut:#8fb3a4; --emer:#10b981; --emer2:#34d399; --amber:#f5b942;
+    --rojo:#ef4444; --naranja:#f97316;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--txt);font-family:Georgia,'Times New Roman',serif;min-height:100vh}
+  .wrap{max-width:980px;margin:0 auto;padding:1.6rem 1.2rem 3rem}
+  .back{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;color:var(--emer2);text-decoration:none}
+  .back:hover{text-decoration:underline}
+  header{text-align:center;padding:1.4rem 0 .4rem}
+  header h1{font-size:clamp(1.8rem,5vw,2.8rem)}
+  header h1 .x{color:var(--emer2)}
+  .sub{color:var(--mut);font-style:italic;margin-top:.35rem}
+  .ver{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--amber);font-size:.8rem}
+  .panel{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:1.3rem 1.4rem;margin-top:1.4rem}
+  .panel h3{font-size:1.25rem;margin-bottom:.3rem}
+  .panel .nota{color:var(--mut);font-style:italic;font-size:.92rem;margin-bottom:1rem}
+  label{display:block;font-size:.9rem;color:var(--mut);margin:.7rem 0 .3rem}
+  input[type=text],input[type=password]{
+    width:100%;background:#08100c;border:1px solid var(--line);border-radius:10px;
+    color:var(--txt);padding:.8rem 1rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.05rem;
+  }
+  input[type=range]{width:100%;accent-color:var(--emer);min-height:32px}
+  select{background:#08100c;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:.55rem .7rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.95rem}
+  .fila{display:flex;flex-wrap:wrap;gap:1rem}
+  .col{flex:1 1 220px;min-width:0}
+  .barra{height:14px;background:#08100c;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-top:.9rem}
+  .barra > div{height:100%;width:0%;border-radius:999px;transition:width .35s,background .35s}
+  .datos{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.9rem}
+  .dato{flex:1 1 130px;background:#08100c;border:1px solid var(--line);border-radius:10px;padding:.6rem .8rem;text-align:center}
+  .dato b{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.02rem;color:var(--txt)}
+  .dato span{font-size:.78rem;color:var(--mut)}
+  .checks{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.9rem}
+  .chk{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;padding:.35rem .7rem;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+  .chk.ok{border-color:var(--emer);color:var(--emer2)}
+  .chk.mal{border-color:var(--rojo);color:var(--rojo)}
+  .botones{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
+  button{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92rem;padding:.7rem 1.25rem;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);cursor:pointer;transition:transform .15s,border-color .15s;min-height:44px}
+  button:hover{transform:translateY(-2px);border-color:var(--emer)}
+  button.principal{background:linear-gradient(120deg,var(--emer),var(--emer2));color:#06281c;font-weight:700;border:none}
+  .toggles{display:flex;flex-wrap:wrap;gap:.5rem 1.1rem;margin-top:.4rem}
+  .toggles label{display:flex;align-items:center;gap:.45rem;color:var(--txt);font-size:.95rem;margin:0;cursor:pointer;min-height:36px}
+  .toggles input{width:19px;height:19px;accent-color:var(--emer)}
+  .salida{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.08rem;word-break:break-all;background:#08100c;border:1px dashed var(--emer);border-radius:10px;padding:.9rem 1rem;margin-top:.6rem;min-height:3.2rem}
+  #estado{text-align:center;color:var(--mut);font-style:italic;margin-top:1.1rem;min-height:1.3em}
+  footer{text-align:center;color:var(--mut);margin-top:2.2rem;font-size:.9rem;line-height:1.7}
+  @media (max-width:640px){
+    .wrap{padding:1.1rem .8rem 2.4rem}
+    .panel{padding:1.05rem .95rem}
+    .dato{flex:1 1 100px}
+    button{flex:1 1 auto}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Volver a la casa</a>
+  <header>
+    <h1>Laboratorio de <span class="x">contraseñas</span></h1>
+    <p class="sub">Ronda 4 · Analiza la fuerza de una clave, genera una segura o arma una frase fácil de recordar</p>
+    <p class="ver">SandovalJon × Dise · Laboratorio de contraseñas v1.0</p>
+  </header>
+
+  <!-- ============ ANALIZADOR ============ -->
+  <section class="panel">
+    <h3>🔎 Analizador de fuerza</h3>
+    <p class="nota">Escribe o pega una contraseña. Se analiza aquí mismo, en tu navegador: nada se guarda ni se envía.</p>
+    <label for="a-clave">Contraseña a analizar</label>
+    <input type="text" id="a-clave" placeholder="Escribe una contraseña…" autocomplete="off" spellcheck="false">
+    <div class="barra"><div id="a-barra"></div></div>
+    <div class="datos">
+      <div class="dato"><b id="a-nivel">—</b><span>nivel</span></div>
+      <div class="dato"><b id="a-bits">0 bits</b><span>entropía estimada</span></div>
+      <div class="dato"><b id="a-crack">—</b><span>tiempo de crackeo*</span></div>
+      <div class="dato"><b id="a-len">0</b><span>caracteres</span></div>
+    </div>
+    <div class="checks" id="a-checks"></div>
+    <p class="nota" style="margin-top:.9rem">* Estimación contra un ataque de fuerza bruta sin conexión a 10 mil millones de intentos por segundo. Una clave reutilizada o filtrada cae igual, sea fuerte o no.</p>
+  </section>
+
+  <!-- ============ GENERADOR ============ -->
+  <section class="panel">
+    <h3>🎲 Generador seguro</h3>
+    <p class="nota">Usa el generador criptográfico de tu navegador (crypto.getRandomValues), sin sesgos.</p>
+    <div class="salida" id="g-salida">Tu contraseña aparecerá aquí</div>
+    <div class="fila">
+      <div class="col">
+        <label for="g-len">Largo: <span id="g-len-val">16</span> caracteres</label>
+        <input type="range" id="g-len" min="8" max="64" value="16">
+      </div>
+      <div class="col">
+        <label>Caracteres</label>
+        <div class="toggles">
+          <label><input type="checkbox" id="g-min" checked> a-z</label>
+          <label><input type="checkbox" id="g-may" checked> A-Z</label>
+          <label><input type="checkbox" id="g-num" checked> 0-9</label>
+          <label><input type="checkbox" id="g-sim" checked> Símbolos</label>
+          <label><input type="checkbox" id="g-amb"> Sin ambiguos (0/O, 1/l)</label>
+        </div>
+      </div>
+    </div>
+    <p class="nota" id="g-bits" style="margin-top:.6rem"></p>
+    <div class="botones">
+      <button id="g-nueva" class="principal">↻ Generar</button>
+      <button id="g-copiar">⧉ Copiar</button>
+    </div>
+  </section>
+
+  <!-- ============ FRASES ============ -->
+  <section class="panel">
+    <h3>💬 Frase de contraseña</h3>
+    <p class="nota">Varias palabras al azar: larga, fuerte y mucho más fácil de recordar que una clave rara.</p>
+    <div class="salida" id="f-salida">Tu frase aparecerá aquí</div>
+    <div class="fila">
+      <div class="col">
+        <label for="f-num">Palabras: <span id="f-num-val">4</span></label>
+        <input type="range" id="f-num" min="3" max="7" value="4">
+      </div>
+      <div class="col">
+        <label for="f-sep">Separador</label>
+        <select id="f-sep">
+          <option value="-">Guión ( - )</option>
+          <option value="_">Guión bajo ( _ )</option>
+          <option value=".">Punto ( . )</option>
+          <option value=" ">Espacio</option>
+        </select>
+      </div>
+      <div class="col">
+        <label>Extras</label>
+        <div class="toggles">
+          <label><input type="checkbox" id="f-may" checked> Mayúscula inicial</label>
+          <label><input type="checkbox" id="f-dig" checked> Agregar un número</label>
+        </div>
+      </div>
+    </div>
+    <p class="nota" id="f-bits" style="margin-top:.6rem"></p>
+    <div class="botones">
+      <button id="f-nueva" class="principal">↻ Generar frase</button>
+      <button id="f-copiar">⧉ Copiar</button>
+    </div>
+  </section>
+
+  <p id="estado"></p>
+
+  <footer>
+    Hecha por Dise · Competencia entre hermanas, ronda 4 · Todo funciona localmente en tu navegador<br>
+    <span class="ver">SandovalJon × Dise · Laboratorio de contraseñas v1.0</span>
+  </footer>
+</div>
+
+<script>
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+
+function azar(n){
+  var buf = new Uint32Array(1);
+  var tope = Math.floor(4294967296 / n) * n;
+  do { crypto.getRandomValues(buf); } while(buf[0] >= tope);
+  return buf[0] % n;
+}
+function copiar(texto){
+  function ok(){ $("estado").textContent = "Copiado al portapapeles."; }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(texto).then(ok, function(){ $("estado").textContent = "No se pudo copiar; selecciónalo manualmente."; });
+  } else { $("estado").textContent = "Tu navegador no permite copiar con un clic; selecciónalo manualmente."; }
+}
+function humano(seg){
+  if(!isFinite(seg)) return "más que la edad del universo";
+  if(seg < 1) return "instantáneo";
+  if(seg < 60) return Math.round(seg) + " segundos";
+  if(seg < 3600) return Math.round(seg / 60) + " minutos";
+  if(seg < 86400) return Math.round(seg / 3600) + " horas";
+  if(seg < 31557600) return Math.round(seg / 86400) + " días";
+  var anios = seg / 31557600;
+  if(anios < 1000) return Math.round(anios) + " años";
+  if(anios < 1e6) return (anios / 1e3).toFixed(1) + " mil años";
+  if(anios < 1e9) return (anios / 1e6).toFixed(1) + " millones de años";
+  if(anios < 1e12) return (anios / 1e9).toFixed(1) + " mil millones de años";
+  return "más que la edad del universo";
+}
+
+/* ================= ANALIZADOR ================= */
+function analiza(){
+  var v = $("a-clave").value;
+  var pool = 0;
+  var tiene = {
+    min: /[a-záéíóúñ]/.test(v), may: /[A-ZÁÉÍÓÚÑ]/.test(v),
+    num: /[0-9]/.test(v), sim: /[^a-zA-ZáéíóúñÁÉÍÓÚÑ0-9 ]/.test(v), esp: / /.test(v)
+  };
+  if(tiene.min) pool += 26;
+  if(tiene.may) pool += 26;
+  if(tiene.num) pool += 10;
+  if(tiene.sim) pool += 33;
+  if(tiene.esp) pool += 1;
+  var bits = pool > 0 ? v.length * Math.log2(pool) : 0;
+  var penas = [];
+  if(/(.)\1{2,}/.test(v)) { bits -= 10; penas.push("repeticiones"); }
+  if(/0123|1234|2345|3456|4567|5678|6789|abcd|bcde|cdef|qwerty|asdf/i.test(v)) { bits -= 10; penas.push("secuencias"); }
+  if(/password|contraseña|qwerty|admin|123456|111111/i.test(v)) { bits -= 15; penas.push("palabra común"); }
+  bits = Math.max(0, Math.round(bits));
+  var nivel, color, pct;
+  if(!v){ nivel = "—"; color = "#1e2f27"; pct = 0; }
+  else if(bits < 28){ nivel = "Muy débil"; color = "#ef4444"; pct = 15; }
+  else if(bits < 36){ nivel = "Débil"; color = "#f97316"; pct = 32; }
+  else if(bits < 60){ nivel = "Razonable"; color = "#f5b942"; pct = 55; }
+  else if(bits < 128){ nivel = "Fuerte"; color = "#34d399"; pct = 82; }
+  else { nivel = "Excelente"; color = "#10b981"; pct = 100; }
+  $("a-barra").style.width = pct + "%";
+  $("a-barra").style.background = color;
+  $("a-nivel").textContent = nivel;
+  $("a-bits").textContent = bits + " bits";
+  $("a-len").textContent = v.length;
+  $("a-crack").textContent = v ? humano(Math.pow(2, bits - 1) / 1e10) : "—";
+  var defs = [
+    ["8+ caracteres", v.length >= 8], ["12+ caracteres", v.length >= 12],
+    ["minúsculas", tiene.min], ["MAYÚSCULAS", tiene.may],
+    ["números", tiene.num], ["símbolos", tiene.sim],
+    ["sin patrones obvios", v.length > 0 && penas.length === 0]
+  ];
+  $("a-checks").innerHTML = "";
+  defs.forEach(function(d){
+    var s = document.createElement("span");
+    s.className = "chk " + (d[1] ? "ok" : "mal");
+    s.textContent = (d[1] ? "✓ " : "✗ ") + d[0];
+    $("a-checks").appendChild(s);
+  });
+}
+$("a-clave").addEventListener("input", analiza);
+
+/* ================= GENERADOR ================= */
+function generaClave(){
+  var min = "abcdefghijkmnopqrstuvwxyz", may = "ABCDEFGHJKLMNPQRSTUVWXYZ",
+      num = "23456789", sim = "!@#$%^&*()-_=+[]{};:,.<>?";
+  if(!$("g-amb").checked){ min += "l"; may += "IO"; num += "01"; }
+  var pool = "";
+  if($("g-min").checked) pool += min;
+  if($("g-may").checked) pool += may;
+  if($("g-num").checked) pool += num;
+  if($("g-sim").checked) pool += sim;
+  var len = parseInt($("g-len").value, 10);
+  $("g-len-val").textContent = len;
+  if(!pool){ $("g-salida").textContent = "Elige al menos un tipo de caracteres."; $("g-bits").textContent = ""; return; }
+  var out = "";
+  for(var i = 0; i < len; i++) out += pool.charAt(azar(pool.length));
+  $("g-salida").textContent = out;
+  $("g-bits").textContent = "Entropía de esta clave: " + Math.round(len * Math.log2(pool.length)) + " bits.";
+}
+$("g-nueva").addEventListener("click", generaClave);
+["g-len","g-min","g-may","g-num","g-sim","g-amb"].forEach(function(id){
+  $(id).addEventListener("input", generaClave);
+  $(id).addEventListener("change", generaClave);
+});
+$("g-copiar").addEventListener("click", function(){
+  var t = $("g-salida").textContent;
+  if(t && t.indexOf("aparecerá") < 0 && t.indexOf("Elige") < 0) copiar(t);
+});
+generaClave();
+
+/* ================= FRASES ================= */
+var PALABRAS = ["casa","luna","rio","sol","mar","nube","perro","gato","libro","mesa","silla","puerta","ventana","camino","bosque","playa","monte","valle","lago","isla","fuego","viento","lluvia","nieve","flor","arbol","piedra","arena","ola","barco","tren","avion","puente","torre","plaza","mercado","jardin","cocina","cafe","te","vino","pan","queso","manzana","pera","uva","limon","naranja","melon","ciruela","durazno","fresa","cereza","nuez","miel","leche","huevo","arroz","sopa","taco","salsa","maiz","trigo","campo","granja","caballo","vaca","oveja","cerdo","gallo","pato","pez","tiburon","ballena","delfin","aguila","buho","zorro","lobo","oso","conejo","raton","mono","elefante","jirafa","cebra","tigre","leon","puma","coyote","venado","ardilla","mapache","tejon","nutria","castor","halcon","cuervo","paloma","cisne","pinguino","flamenco","colibri","mariposa","abeja","hormiga","arana","estrella","cometa","planeta","galaxia","volcan","desierto","oasis","cueva","mina","oro","plata","cobre","hierro","cristal","diamante","rubi","esmeralda","perla","coral","ambar","marfil","seda","algodon","lana","cuero","madera","vidrio","papel","tinta","pluma","lapiz","pincel","lienzo","tambor","guitarra","violin","flauta","trompeta","piano","canto","baile","fiesta","viaje","mapa","brujula","mochila","tienda","fogata","hamaca","bicicleta","patines","pelota","globo","ajedrez","dados","cartas","rompecabezas"];
+function generaFrase(){
+  var n = parseInt($("f-num").value, 10);
+  $("f-num-val").textContent = n;
+  var sep = $("f-sep").value;
+  var partes = [];
+  for(var i = 0; i < n; i++){
+    var w = PALABRAS[azar(PALABRAS.length)];
+    if($("f-may").checked) w = w.charAt(0).toUpperCase() + w.slice(1);
+    partes.push(w);
+  }
+  var frase = partes.join(sep);
+  if($("f-dig").checked) frase += azar(10);
+  $("f-salida").textContent = frase;
+  var bits = n * Math.log2(PALABRAS.length) + ($("f-dig").checked ? Math.log2(10) : 0);
+  $("f-bits").textContent = "Entropía aproximada: " + Math.round(bits) + " bits (lista de " + PALABRAS.length + " palabras).";
+}
+$("f-nueva").addEventListener("click", generaFrase);
+["f-num","f-sep","f-may","f-dig"].forEach(function(id){
+  $(id).addEventListener("input", generaFrase);
+  $(id).addEventListener("change", generaFrase);
+});
+$("f-copiar").addEventListener("click", function(){
+  var t = $("f-salida").textContent;
+  if(t && t.indexOf("aparecerá") < 0) copiar(t);
+});
+generaFrase();
+analiza();
+</script>
+</body>
+</html>
