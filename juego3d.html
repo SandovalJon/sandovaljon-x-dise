@@ -70,9 +70,10 @@
   </div>
 </div>
 
-<div class="ver">SandovalJon × Dise y Desi · Valle Neón 3D v1.0</div>
+<div class="ver">SandovalJon × Dise y Desi · Valle Neón 3D v1.1</div>
 <div id="joy"><div id="joy-punto"></div></div>
 
+<script src="drones-desi.js"></script>
 <script type="module">
 import * as THREE from 'three';
 
@@ -221,24 +222,29 @@ const jugador = new THREE.Group();
 jugador.position.set(0, altura(0, 0), 0);
 scene.add(jugador);
 
-/* ============ DRONES (módulo base de Dise; el de Desi lo reemplaza en v1.1) ============ */
-const drones = [];
-function createDrone(x, z){
-  const g = new THREE.Group();
-  const nucleo = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), new THREE.MeshStandardMaterial({ color: 0x1f2430, roughness: 0.35, metalness: 0.7, emissive: 0x7f1d1d, emissiveIntensity: 0.7 }));
-  nucleo.castShadow = true;
-  const ojo = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0xff2222, emissiveIntensity: 2.4 }));
-  ojo.position.set(0, 0, 0.42);
-  const anillo = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.07, 8, 28), new THREE.MeshStandardMaterial({ color: 0x9aa3b2, roughness: 0.3, metalness: 0.9 }));
-  anillo.rotation.x = Math.PI / 2;
-  g.add(nucleo, ojo, anillo);
-  g.position.set(x, altura(x, z) + 3.2, z);
-  scene.add(g);
-  const d = { g, anillo, centro: new THREE.Vector2(x, z), ang: Math.random() * 6.28, radio: 7 + Math.random() * 6, vel: 0.25 + Math.random() * 0.2, modo: 'patrulla' };
-  drones.push(d);
-  return d;
+/* ============ DRONES (módulo de Desi: drones-desi.js) ============ */
+function capturaDesi(){
+  if(!jugando || invuln > 0) return;
+  vidas--;
+  explosion(jugador.position, 0xfb7185);
+  tono(300, 70, 0.4, 'sawtooth', 0.16);
+  actualizaHUD();
+  if(vidas <= 0){ fin(false, 'Los drones te atraparon con ' + tomados + ' de 10 cristales. ¡Casi!'); }
+  else {
+    aviso('¡Te atraparon! Quedan ' + vidas + ' vidas', 1800);
+    jugador.position.set(0, altura(0, 0), 0);
+    invuln = 2.5;
+    sistemaDrones.reset();
+  }
 }
-createDrone(18, -14); createDrone(-24, 10); createDrone(6, 34); createDrone(-12, -30);
+const sistemaDrones = DesiDrones.createDroneSystem(THREE, scene, {
+  getHeight: altura,
+  count: 4,
+  areaRadius: 60,
+  onCapture: capturaDesi,
+  onStateChange: function(dron, estado){ if(estado === 'chase') tono(520, 780, 0.12, 'square', 0.045); }
+});
+const lejos = new THREE.Vector3(9999, 0, 9999);
 
 /* ============ PARTÍCULAS ============ */
 const MAXP = 300;
@@ -329,7 +335,7 @@ function reinicia(){
   tiempo = 120; vidas = 3; tomados = 0; invuln = 0; vy = 0;
   jugador.position.set(0, altura(0, 0), 0);
   cristales.forEach(c => { c.tomado = false; c.mesh.visible = true; });
-  drones.forEach(d => { d.modo = 'patrulla'; });
+  sistemaDrones.reset();
   actualizaHUD();
 }
 function fin(gano, texto){
@@ -427,47 +433,12 @@ function animate(){
       }
     });
 
-    // Drones: patrulla y persecución
-    drones.forEach(d => {
-      const distJ = d.g.position.distanceTo(jugador.position);
-      if(distJ < 17) d.modo = 'caza'; else if(distJ > 24) d.modo = 'patrulla';
-      if(d.modo === 'caza'){
-        const dir = jugador.position.clone().sub(d.g.position); dir.y = 0;
-        const dist = dir.length();
-        if(dist > 0.1){
-          dir.normalize();
-          const velD = 8.6;
-          d.g.position.addScaledVector(dir, velD * dt);
-          d.g.rotation.y = Math.atan2(dir.x, dir.z);
-        }
-        const sueloD = altura(d.g.position.x, d.g.position.z);
-        d.g.position.y += ((sueloD + 2.6) - d.g.position.y) * Math.min(1, dt * 3);
-      } else {
-        d.ang += dt * d.vel;
-        const tx = d.centro.x + Math.cos(d.ang) * d.radio, tz = d.centro.y + Math.sin(d.ang) * d.radio;
-        d.g.position.x += (tx - d.g.position.x) * Math.min(1, dt * 1.6);
-        d.g.position.z += (tz - d.g.position.z) * Math.min(1, dt * 1.6);
-        const sueloD = altura(d.g.position.x, d.g.position.z);
-        d.g.position.y += ((sueloD + 3.2) - d.g.position.y) * Math.min(1, dt * 2);
-        d.g.rotation.y += dt * 0.8;
-      }
-      d.anillo.rotation.z += dt * 3.2;
-      // Captura
-      if(invuln <= 0 && distJ < 1.7){
-        vidas--;
-        explosion(jugador.position, 0xfb7185);
-        tono(300, 70, 0.4, 'sawtooth', 0.16);
-        actualizaHUD();
-        if(vidas <= 0){ fin(false, 'Los drones te atraparon con ' + tomados + ' de 10 cristales. ¡Casi!'); }
-        else {
-          aviso('¡Te atraparon! Quedan ' + vidas + ' vidas', 1800);
-          jugador.position.set(0, altura(0, 0), 0);
-          invuln = 2.5;
-        }
-      }
-    });
+    // Drones de Desi: patrulla, alerta, persecución y captura
+    sistemaDrones.update(dt, jugador.position);
     actualizaHUD();
   }
+
+  if(!jugando) sistemaDrones.update(dt, lejos);
 
   // Cámara en tercera persona
   const dist = 9.5;
