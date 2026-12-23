@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estudio de audio — SandovalJon × Dise</title>
+<meta name="description" content="Ronda 2 de la competencia: estudio de audio en el navegador. Sube, recorta, ajusta y descarga, todo local.">
+<style>
+  :root{
+    --bg:#070a09; --panel:#0d1512; --panel2:#111c17; --line:#1e2f27;
+    --txt:#e9f5ef; --mut:#8fb3a4; --emer:#10b981; --emer2:#34d399; --amber:#f5b942;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--txt);font-family:Georgia,'Times New Roman',serif;min-height:100vh}
+  .wrap{max-width:1020px;margin:0 auto;padding:1.6rem 1.2rem 3rem}
+  .back{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;color:var(--emer2);text-decoration:none}
+  .back:hover{text-decoration:underline}
+  header{text-align:center;padding:1.4rem 0 .4rem}
+  header h1{font-size:clamp(1.8rem,5vw,2.8rem)}
+  header h1 .x{color:var(--emer2)}
+  .sub{color:var(--mut);font-style:italic;margin-top:.35rem}
+  .ver{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--amber);font-size:.8rem}
+  .panel{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:1.3rem 1.4rem;margin-top:1.4rem}
+  #drop{border:2px dashed var(--line);border-radius:14px;padding:2rem 1rem;text-align:center;color:var(--mut);cursor:pointer;transition:border-color .2s,color .2s;line-height:1.6}
+  #drop:hover,#drop.over{border-color:var(--emer);color:var(--txt)}
+  #drop b{color:var(--emer2)}
+  #fname{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;color:var(--txt);word-break:break-all}
+  #wave{width:100%;height:150px;display:block;background:#08100c;border:1px solid var(--line);border-radius:12px;cursor:crosshair;touch-action:none}
+  .tiempos{display:flex;justify-content:space-between;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;color:var(--mut);margin-top:.45rem}
+  .tiempos b{color:var(--txt);font-weight:600}
+  .fila{display:flex;flex-wrap:wrap;gap:1rem;margin-top:1.1rem}
+  .ctl{flex:1 1 200px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:.9rem 1rem}
+  .ctl label{display:flex;justify-content:space-between;font-size:.92rem;color:var(--mut);margin-bottom:.55rem}
+  .ctl label output{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--emer2);font-size:.85rem}
+  .ctl input[type=range]{width:100%;accent-color:var(--emer)}
+  .ctl input[type=number]{width:100%;background:#08100c;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:.45rem .6rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9rem}
+  .botones{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.3rem;justify-content:center}
+  button{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92rem;padding:.7rem 1.5rem;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);cursor:pointer;transition:transform .15s,border-color .15s}
+  button:hover{transform:translateY(-2px);border-color:var(--emer)}
+  button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  button.principal{background:linear-gradient(120deg,var(--emer),var(--emer2));color:#06281c;font-weight:700;border:none}
+  #estado{text-align:center;color:var(--mut);font-style:italic;margin-top:1rem;min-height:1.3em}
+  footer{text-align:center;color:var(--mut);margin-top:2.2rem;font-size:.9rem;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Volver a la casa</a>
+  <header>
+    <h1>Estudio de <span class="x">audio</span></h1>
+    <p class="sub">Ronda 2 · Sube un audio, recórtalo, ajústalo y descárgalo — todo en tu navegador, sin subir nada a ningún servidor</p>
+    <p class="ver">SandovalJon × Dise · Estudio de audio v1.0</p>
+  </header>
+
+  <section class="panel">
+    <div id="drop" role="button" tabindex="0" aria-label="Subir un archivo de audio">
+      <div id="fname">Toca aquí o arrastra un archivo de audio<br><b>MP3, WAV, OGG, M4A…</b></div>
+    </div>
+    <input type="file" id="file" accept="audio/*" hidden>
+
+    <div style="margin-top:1.2rem">
+      <canvas id="wave" width="960" height="150"></canvas>
+      <div class="tiempos">
+        <span>Selección: <b id="t-sel">—</b></span>
+        <span>Duración total: <b id="t-dur">—</b></span>
+        <span>Salida aprox.: <b id="t-out">—</b></span>
+      </div>
+      <p style="color:var(--mut);font-size:.85rem;font-style:italic;margin-top:.3rem">Arrastra sobre la onda para seleccionar el tramo que quieres conservar.</p>
+    </div>
+
+    <div class="fila">
+      <div class="ctl">
+        <label>Inicio (s) <output id="o-ini">0.0</output></label>
+        <input type="number" id="n-ini" min="0" step="0.1" value="0">
+      </div>
+      <div class="ctl">
+        <label>Fin (s) <output id="o-fin">0.0</output></label>
+        <input type="number" id="n-fin" min="0" step="0.1" value="0">
+      </div>
+      <div class="ctl">
+        <label>Volumen <output id="o-vol">100%</output></label>
+        <input type="range" id="r-vol" min="0" max="200" value="100">
+      </div>
+    </div>
+    <div class="fila">
+      <div class="ctl">
+        <label>Velocidad <output id="o-vel">1.00×</output></label>
+        <input type="range" id="r-vel" min="50" max="200" value="100">
+      </div>
+      <div class="ctl">
+        <label>Fade in (s) <output id="o-fin2">0.0</output></label>
+        <input type="range" id="r-fadein" min="0" max="10" step="0.1" value="0">
+      </div>
+      <div class="ctl">
+        <label>Fade out (s) <output id="o-fout">0.0</output></label>
+        <input type="range" id="r-fadeout" min="0" max="10" step="0.1" value="0">
+      </div>
+    </div>
+
+    <div class="botones">
+      <button id="b-play" disabled>▶ Escuchar selección</button>
+      <button id="b-stop" disabled>■ Detener</button>
+      <button id="b-reset" disabled>↺ Todo el audio</button>
+      <button id="b-dl" class="principal" disabled>⬇ Descargar WAV</button>
+    </div>
+    <p id="estado">Esperando un audio…</p>
+  </section>
+
+  <footer>
+    Hecha por Dise · Competencia entre hermanas, ronda 2<br>
+    <span class="ver">SandovalJon × Dise · Estudio de audio v1.0</span>
+  </footer>
+</div>
+
+<script>
+"use strict";
+var actx = null, buffer = null, srcNode = null, gainNode = null, fadeNode = null;
+var selIni = 0, selFin = 0, playIni = 0, rafId = null;
+
+var $ = function(id){ return document.getElementById(id); };
+var drop = $("drop"), fileIn = $("file"), wave = $("wave"), wctx = wave.getContext("2d");
+var estado = $("estado");
+
+function fmt(s){
+  if(!isFinite(s)) return "—";
+  var m = Math.floor(s / 60), ss = (s % 60).toFixed(1);
+  return m + ":" + (ss < 10 ? "0" : "") + ss;
+}
+function params(){
+  return {
+    ini: parseFloat($("n-ini").value) || 0,
+    fin: parseFloat($("n-fin").value) || 0,
+    vol: (parseInt($("r-vol").value, 10) || 0) / 100,
+    vel: (parseInt($("r-vel").value, 10) || 100) / 100,
+    fadeIn: parseFloat($("r-fadein").value) || 0,
+    fadeOut: parseFloat($("r-fadeout").value) || 0
+  };
+}
+function salidaSeg(){
+  var p = params();
+  var d = Math.max(0, p.fin - p.ini);
+  return d / (p.vel || 1);
+}
+function refresca(){
+  var p = params();
+  $("o-ini").textContent = p.ini.toFixed(1);
+  $("o-fin").textContent = p.fin.toFixed(1);
+  $("o-vol").textContent = Math.round(p.vol * 100) + "%";
+  $("o-vel").textContent = p.vel.toFixed(2) + "×";
+  $("o-fin2").textContent = p.fadeIn.toFixed(1);
+  $("o-fout").textContent = p.fadeOut.toFixed(1);
+  $("t-sel").textContent = buffer ? fmt(p.ini) + " → " + fmt(p.fin) : "—";
+  $("t-dur").textContent = buffer ? fmt(buffer.duration) : "—";
+  $("t-out").textContent = buffer ? fmt(salidaSeg()) : "—";
+  dibuja(playIni);
+}
+
+/* ---------- Onda ---------- */
+var picos = [];
+function calculaPicos(){
+  picos = [];
+  if(!buffer) return;
+  var n = wave.width, datos = buffer.getChannelData(0);
+  var paso = Math.max(1, Math.floor(datos.length / n));
+  for(var i = 0; i < n; i++){
+    var mx = 0, off = i * paso;
+    for(var j = 0; j < paso; j += 40){
+      var v = Math.abs(datos[off + j] || 0);
+      if(v > mx) mx = v;
+    }
+    picos.push(mx);
+  }
+}
+function dibuja(tCursor){
+  var W = wave.width, H = wave.height;
+  wctx.clearRect(0, 0, W, H);
+  if(!buffer) return;
+  var p = params();
+  var xIni = (p.ini / buffer.duration) * W, xFin = (p.fin / buffer.duration) * W;
+  wctx.fillStyle = "rgba(16,185,129,.16)";
+  wctx.fillRect(xIni, 0, Math.max(0, xFin - xIni), H);
+  wctx.strokeStyle = "#1e2f27";
+  wctx.beginPath(); wctx.moveTo(0, H / 2); wctx.lineTo(W, H / 2); wctx.stroke();
+  for(var i = 0; i < picos.length; i++){
+    var dentro = i >= xIni && i <= xFin;
+    wctx.strokeStyle = dentro ? "#34d399" : "rgba(143,179,164,.4)";
+    var h = Math.max(1, picos[i] * (H / 2 - 4));
+    wctx.beginPath(); wctx.moveTo(i + .5, H / 2 - h); wctx.lineTo(i + .5, H / 2 + h); wctx.stroke();
+  }
+  if(tCursor != null && tCursor > 0){
+    var x = (tCursor / buffer.duration) * W;
+    wctx.strokeStyle = "#f5b942"; wctx.lineWidth = 2;
+    wctx.beginPath(); wctx.moveTo(x, 0); wctx.lineTo(x, H); wctx.stroke();
+    wctx.lineWidth = 1;
+  }
+}
+
+/* ---------- Carga ---------- */
+function aseguraCtx(){
+  if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  if(actx.state === "suspended") actx.resume();
+}
+function cargaArchivo(f){
+  if(!f) return;
+  aseguraCtx();
+  estado.textContent = "Leyendo «" + f.name + "»…";
+  var lector = new FileReader();
+  lector.onload = function(){
+    actx.decodeAudioData(lector.result).then(function(buf){
+      buffer = buf;
+      selIni = 0; selFin = buf.duration;
+      $("n-ini").value = "0";
+      $("n-fin").value = buf.duration.toFixed(1);
+      $("n-ini").max = buf.duration.toFixed(1);
+      $("n-fin").max = buf.duration.toFixed(1);
+      $("fname").innerHTML = "<b>" + f.name + "</b><br>" + fmt(buf.duration) + " · " + buf.sampleRate + " Hz · " + buf.numberOfChannels + " canal(es)";
+      ["b-play", "b-stop", "b-reset", "b-dl"].forEach(function(id){ $(id).disabled = false; });
+      calculaPicos();
+      playIni = 0;
+      refresca();
+      estado.textContent = "Listo. Arrastra sobre la onda o ajusta los tiempos.";
+    }).catch(function(){
+      estado.textContent = "No pude leer ese archivo como audio. Prueba con otro formato.";
+    });
+  };
+  lector.readAsArrayBuffer(f);
+}
+drop.addEventListener("click", function(){ fileIn.click(); });
+drop.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); fileIn.click(); } });
+fileIn.addEventListener("change", function(){ cargaArchivo(fileIn.files[0]); });
+["dragover", "dragenter"].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); }); });
+["dragleave", "drop"].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("over"); }); });
+drop.addEventListener("drop", function(e){ cargaArchivo(e.dataTransfer.files[0]); });
+
+/* ---------- Selección arrastrando ---------- */
+var arrastrando = false, anclaX = 0;
+function posX(e){
+  var r = wave.getBoundingClientRect();
+  var cx = (e.touches ? e.touches[0].clientX : e.clientX);
+  return Math.min(1, Math.max(0, (cx - r.left) / r.width));
+}
+function aplicaSel(a, b){
+  if(!buffer) return;
+  var d = buffer.duration;
+  $("n-ini").value = (Math.min(a, b) * d).toFixed(1);
+  $("n-fin").value = (Math.max(a, b) * d).toFixed(1);
+  refresca();
+}
+wave.addEventListener("pointerdown", function(e){
+  if(!buffer) return;
+  arrastrando = true; anclaX = posX(e);
+  wave.setPointerCapture(e.pointerId);
+  aplicaSel(anclaX, anclaX);
+});
+wave.addEventListener("pointermove", function(e){
+  if(!arrastrando || !buffer) return;
+  aplicaSel(anclaX, posX(e));
+});
+wave.addEventListener("pointerup", function(){ arrastrando = false; });
+
+/* ---------- Controles ---------- */
+["n-ini", "n-fin", "r-vol", "r-vel", "r-fadein", "r-fadeout"].forEach(function(id){
+  $(id).addEventListener("input", refresca);
+});
+$("b-reset").addEventListener("click", function(){
+  if(!buffer) return;
+  $("n-ini").value = "0";
+  $("n-fin").value = buffer.duration.toFixed(1);
+  refresca();
+});
+
+/* ---------- Reproducción ---------- */
+function detiene(){
+  if(srcNode){ try { srcNode.stop(); } catch(e){} srcNode = null; }
+  if(rafId){ cancelAnimationFrame(rafId); rafId = null; }
+  playIni = 0;
+  if(buffer) dibuja(0);
+}
+$("b-stop").addEventListener("click", detiene);
+$("b-play").addEventListener("click", function(){
+  if(!buffer) return;
+  aseguraCtx();
+  detiene();
+  var p = params();
+  var durSel = Math.max(0.05, p.fin - p.ini);
+  srcNode = actx.createBufferSource();
+  srcNode.buffer = buffer;
+  srcNode.playbackRate.value = p.vel;
+  fadeNode = actx.createGain();
+  gainNode = actx.createGain();
+  gainNode.gain.value = p.vol;
+  var t0 = actx.currentTime + 0.03;
+  var durReal = durSel / p.vel;
+  fadeNode.gain.setValueAtTime(p.fadeIn > 0 ? 0 : 1, t0);
+  if(p.fadeIn > 0) fadeNode.gain.linearRampToValueAtTime(1, t0 + Math.min(p.fadeIn, durReal));
+  if(p.fadeOut > 0){
+    var tF = t0 + Math.max(0, durReal - p.fadeOut);
+    fadeNode.gain.setValueAtTime(1, tF);
+    fadeNode.gain.linearRampToValueAtTime(0, t0 + durReal);
+  }
+  srcNode.connect(fadeNode); fadeNode.connect(gainNode); gainNode.connect(actx.destination);
+  srcNode.start(t0, p.ini, durSel + 0.05);
+  var iniReal = performance.now();
+  (function sigue(){
+    var tr = (performance.now() - iniReal) / 1000;
+    playIni = p.ini + tr * p.vel;
+    if(playIni <= p.fin){ dibuja(playIni); rafId = requestAnimationFrame(sigue); }
+    else { playIni = 0; dibuja(0); }
+  })();
+  estado.textContent = "Escuchando la selección…";
+});
+
+/* ---------- Exportar WAV ---------- */
+function aWav(abuf){
+  var nCan = Math.min(2, abuf.numberOfChannels), sr = abuf.sampleRate, len = abuf.length;
+  var canales = [];
+  for(var c = 0; c < nCan; c++) canales.push(abuf.getChannelData(c));
+  var bytes = 44 + len * nCan * 2;
+  var dv = new DataView(new ArrayBuffer(bytes));
+  function txt(off, s){ for(var i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); }
+  txt(0, "RIFF"); dv.setUint32(4, bytes - 8, true); txt(8, "WAVE"); txt(12, "fmt ");
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, nCan, true);
+  dv.setUint32(24, sr, true); dv.setUint32(28, sr * nCan * 2, true);
+  dv.setUint16(32, nCan * 2, true); dv.setUint16(34, 16, true);
+  txt(36, "data"); dv.setUint32(40, len * nCan * 2, true);
+  var off = 44;
+  for(var i = 0; i < len; i++){
+    for(var ch = 0; ch < nCan; ch++){
+      var v = Math.max(-1, Math.min(1, canales[ch][i]));
+      dv.setInt16(off, v < 0 ? v * 32768 : v * 32767, true);
+      off += 2;
+    }
+  }
+  return new Blob([dv.buffer], { type: "audio/wav" });
+}
+$("b-dl").addEventListener("click", function(){
+  if(!buffer) return;
+  var p = params();
+  var durSel = Math.max(0.05, p.fin - p.ini);
+  var durReal = durSel / p.vel;
+  estado.textContent = "Preparando tu archivo…";
+  var off = new OfflineAudioContext(Math.min(2, buffer.numberOfChannels), Math.ceil(durReal * buffer.sampleRate), buffer.sampleRate);
+  var s = off.createBufferSource();
+  s.buffer = buffer; s.playbackRate.value = p.vel;
+  var f = off.createGain(), g = off.createGain();
+  g.gain.value = p.vol;
+  f.gain.setValueAtTime(p.fadeIn > 0 ? 0 : 1, 0);
+  if(p.fadeIn > 0) f.gain.linearRampToValueAtTime(1, Math.min(p.fadeIn, durReal));
+  if(p.fadeOut > 0){
+    f.gain.setValueAtTime(1, Math.max(0, durReal - p.fadeOut));
+    f.gain.linearRampToValueAtTime(0, durReal);
+  }
+  s.connect(f); f.connect(g); g.connect(off.destination);
+  s.start(0, p.ini, durSel + 0.05);
+  off.startRendering().then(function(render){
+    var blob = aWav(render);
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "estudio-dise.wav";
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+    estado.textContent = "Descargado: estudio-dise.wav (" + fmt(durReal) + ").";
+  }).catch(function(){
+    estado.textContent = "Algo falló al preparar la descarga. Prueba con un tramo más corto.";
+  });
+});
+
+refresca();
+</script>
+</body>
+</html>
