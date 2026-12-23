@@ -70,7 +70,7 @@
   </div>
 </div>
 
-<div class="ver">SandovalJon × Dise y Desi · Valle Neón 3D v1.1</div>
+<div class="ver">SandovalJon × Dise y Desi · Valle Neón 3D v1.2</div>
 <div id="joy"><div id="joy-punto"></div></div>
 
 <script src="drones-desi.js"></script>
@@ -231,7 +231,7 @@ function capturaDesi(){
   actualizaHUD();
   if(vidas <= 0){ fin(false, 'Los drones te atraparon con ' + tomados + ' de 10 cristales. ¡Casi!'); }
   else {
-    aviso('¡Te atraparon! Quedan ' + vidas + ' vidas', 1800);
+    aviso(vidas === 1 ? '¡Te atraparon! Queda 1 vida' : '¡Te atraparon! Quedan ' + vidas + ' vidas', 1800);
     jugador.position.set(0, altura(0, 0), 0);
     invuln = 2.5;
     sistemaDrones.reset();
@@ -241,6 +241,8 @@ const sistemaDrones = DesiDrones.createDroneSystem(THREE, scene, {
   getHeight: altura,
   count: 4,
   areaRadius: 60,
+  detectRadius: 21,
+  chaseSpeed: 10.8,
   onCapture: capturaDesi,
   onStateChange: function(dron, estado){ if(estado === 'chase') tono(520, 780, 0.12, 'square', 0.045); }
 });
